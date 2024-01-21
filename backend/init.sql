@@ -1,0 +1,17 @@
+CREATE DATABASE IF NOT EXISTS weplacedb;
+
+USE weplacedb;
+
+CREATE TABLE places (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    id_user INT NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    state VARCHAR(50) NOT NULL,
+    guests INT NOT NULL,
+    value DECIMAL(10, 2) NOT NULL,
+    description TEXT,
+    gender_preference ENUM('any', 'male', 'female') DEFAULT 'any',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
