@@ -13,12 +13,14 @@ class PlaceModel {
 
   static async createPlace(placeData) {
     try {
-      const { id_user, address, city, state, guests, value, description, gender_preference } = placeData;
-      const [places] = await connection.execute(
-        'INSERT INTO places (id_user, address, city, state, guests, value, description, gender_preference) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [id_user, address, city, state, guests, value, description, gender_preference]
+      const { id_user, address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url } = placeData;
+      const [result] = await connection.execute(
+        `INSERT INTO places
+          (id_user, address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id_user, address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url]
       );
-      return places;
+      return result;
     } catch (error) {
       console.error('Erro ao criar lugar:', error);
       throw error; // Rethrow para que o erro seja tratado no controlador ou serviço
@@ -27,12 +29,15 @@ class PlaceModel {
 
   static async updatePlace(id, updatedPlaceData) {
     try {
-      const { address, city, state, guests, value, description, gender_preference } = updatedPlaceData;
-      const [places] = await connection.execute(
-        'UPDATE places SET address = ?, city = ?, state = ?, guests = ?, value = ?, description = ?, gender_preference = ?, updated_at = NOW() WHERE id = ?',
-        [address, city, state, guests, value, description, gender_preference, id]
+      const { address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url } = updatedPlaceData;
+      const [result] = await connection.execute(
+        `UPDATE places
+          SET address = ?, city = ?, state = ?, guests = ?, value = ?, description = ?, gender_preference = ?,
+              rooms = ?, bathrooms = ?, garage = ?, image_url = ?, updated_at = NOW()
+          WHERE id = ?`,
+        [address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url, id]
       );
-      return places;
+      return result;
     } catch (error) {
       console.error('Erro ao atualizar lugar:', error);
       throw error;
