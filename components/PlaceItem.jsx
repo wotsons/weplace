@@ -19,6 +19,7 @@ const Item = ({ item, openModal }) => {
           style={styles.image}
           onLoad={() => setLoading(false)}
           onError={() => setLoading(false)}
+
         />
       </View>
 
@@ -47,7 +48,7 @@ const Item = ({ item, openModal }) => {
           </View>
           <View style={styles.guestsSpan}>
             <Image
-              source={require('@/assets/images/cake1.png')}
+              source={require('@/assets/images/cake.png')}
               style={styles.guestsIcon}
             />
             <Text style={styles.guestsText}>{item.guests}</Text>

@@ -7,17 +7,16 @@ const SearchBar = ({ data, setFilteredData }) => {
   const [searchText, setSearchText] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [maxPrice, setMaxPrice] = useState(0);
-  const [sliderMaxValue, setSliderMaxValue] = useState(1000); // Valor máximo inicial do slider
+  const [sliderMaxValue, setSliderMaxValue] = useState(1000);
   const [rooms, setRooms] = useState();
   const [bathrooms, setBathrooms] = useState();
   const [hasGarage, setHasGarage] = useState(false);
 
   useEffect(() => {
-    // Calcula o valor máximo dos itens
     const maxItemValue = Math.max(...data.map(item => item.value));
     console.log(maxItemValue);
-    setSliderMaxValue(maxItemValue); // Define o valor máximo do slider
-    setMaxPrice(parseInt(maxItemValue)); // Define o valor máximo inicial do filtro
+    setSliderMaxValue(maxItemValue);
+    setMaxPrice(parseInt(maxItemValue));
   }, [data]);
 
   const toggleAdvancedFilters = () => {

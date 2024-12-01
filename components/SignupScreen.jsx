@@ -10,15 +10,13 @@ const SignupScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const handleSignup = () => {
-    // Validação simples dos dados de entrada
     if (password !== confirmPassword) {
       Alert.alert('Erro', 'As senhas não coincidem');
       return;
     }
 
-    // Lógica para registrar o usuário (substitua isso com sua lógica de backend)
     Alert.alert('Sucesso', 'Cadastro realizado com sucesso!');
-    navigation.navigate('ProfileScreen'); // Navega para a tela de perfil após o cadastro
+    navigation.navigate('ProfileScreen');
   };
 
   return (

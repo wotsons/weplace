@@ -28,20 +28,7 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
         }
     }, [user, navigation]);
 
-    // const pickImage = async () => {
-    //     let result = await ImagePicker.launchImageLibrary({
-    //         mediaType: 'photo',
-    //         quality: 1,
-    //     });
-
-    //     if (!result.didCancel) {
-    //         const selectedAsset = result.assets[0];
-    //         setImage(selectedAsset);
-    //     }
-    // };
-
     const pickImage = async () => {
-        // Solicitar permissão de acesso à biblioteca de mídia
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (status !== 'granted') {
@@ -49,14 +36,13 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
             return;
         }
 
-        // Abrir a galeria para selecionar uma imagem
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images, // Apenas imagens
-            quality: 1, // Qualidade da imagem (1 = máxima qualidade)
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 1,
         });
 
         if (!result.canceled) {
-            setImage(result.assets[0]); // Define a imagem selecionada no estado
+            setImage(result.assets[0]);
         }
     };
 
@@ -66,7 +52,6 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
 
             let downloadURL = null;
 
-            // Faz o upload da imagem se ela estiver disponível
             if (image) {
                 const storageRef = ref(storage, `profileImages/${userCredential.user.uid}`);
                 const img = await fetch(image.uri);
@@ -77,13 +62,12 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
                 setImageUrl(downloadURL);
             }
 
-            // Salva as informações do usuário no Firestore, incluindo o URL da imagem, se houver
             await setDoc(doc(firestore, "usuarios", userCredential.user.uid), {
                 name: name,
                 phone: phone,
                 gender: gender,
                 email: email,
-                profileImageUrl: downloadURL || '', // Salva o URL da imagem no Firestore
+                profileImageUrl: downloadURL || '',
             });
 
             console.log("Informações do usuário salvas com sucesso no Firestore");

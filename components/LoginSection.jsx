@@ -4,7 +4,6 @@ import { useSignInWithEmailAndPassword } from "react-firebase-hooks/auth";
 import { auth } from "../services/firebaseConfig";
 
 const LoginSection = ({ onSwitchSection, navigation }) => {
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -12,36 +11,36 @@ const LoginSection = ({ onSwitchSection, navigation }) => {
 
   const handleSignIn = () => {
     signInWithEmailAndPassword(email, password);
-	setEmail('')
-	setPassword('')
+		setEmail('')
+		setPassword('')
   };
 
-useEffect(() => {
-	if (user) {
-		navigation.navigate('Home');
-	}
-}, [user, navigation]);
+	useEffect(() => {
+		if (user) {
+			navigation.navigate('Home');
+		}
+	}, [user, navigation]);
 
 	return (
 		<View style={styles.container}>
 
-
 			<Text style={styles.containerTitle}>Login</Text>
 
+			<TextInput
+				style={[styles.input, { borderBottomColor: email && password ? "#6FD33F" : "#A9A9A9" }]}
+				placeholder="E-mail"
+				value={email}
+				onChangeText={(text) => setEmail(text)}
+			/>
 
 			<TextInput
-			style={[styles.input, { borderBottomColor: email && password ? "#6FD33F" : "#A9A9A9" }]}
-			placeholder="E-mail"
-			value={email}
-			onChangeText={(text) => setEmail(text)}
+				style={[styles.input, { borderBottomColor: email && password ? "#6FD33F" : "#A9A9A9" }]}
+				placeholder="Senha"
+				secureTextEntry
+				value={password}
+				onChangeText={(text) => setPassword(text)}
 			/>
-			<TextInput
-			style={[styles.input, { borderBottomColor: email && password ? "#6FD33F" : "#A9A9A9" }]}
-			placeholder="Senha"
-			secureTextEntry
-			value={password}
-			onChangeText={(text) => setPassword(text)}
-			/>
+
 			{error && <Text style={styles.errorText}>Erro ao realizar login!</Text>}
 
 			<TouchableOpacity

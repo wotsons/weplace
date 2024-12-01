@@ -17,10 +17,9 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
   const [bathrooms, setBathrooms] = useState(String(selectedPlace.bathrooms));
   const [garage, setGarage] = useState(selectedPlace.garage);
   const [imageUri, setImageUri] = useState(selectedPlace.image_url);
-  const [loading, setLoading] = useState(false); // Estado para controlar o modal de loading
+  const [loading, setLoading] = useState(false);
 
   const pickImage = async () => {
-    // Solicitar permissão de acesso à biblioteca de mídia
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (status !== 'granted') {
@@ -28,19 +27,18 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
         return;
     }
 
-    // Abrir a galeria para selecionar uma imagem
     const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images, // Apenas imagens
-        quality: 1, // Qualidade da imagem (1 = máxima qualidade)
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 1,
     });
 
     if (!result.canceled) {
-        setImage(result.assets[0]); // Define a imagem selecionada no estado
+        setImage(result.assets[0]);
     }
 };
 
   const saveChanges = async () => {
-    setLoading(true); // Mostra o modal de loading
+    setLoading(true);
 
     let imageDownloadURL = imageUri;
 
@@ -55,7 +53,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
       } catch (error) {
         console.error('Erro ao fazer upload da imagem:', error);
         Alert.alert('Erro', 'Não foi possível fazer upload da imagem. Tente novamente mais tarde.');
-        setLoading(false); // Esconde o modal de loading em caso de erro
+        setLoading(false);
         return;
       }
     }
@@ -77,7 +75,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
           rooms: Number(rooms),
           bathrooms: Number(bathrooms),
           garage: garage,
-          image_url: imageDownloadURL // Atualiza o URL da imagem
+          image_url: imageDownloadURL
         }),
       });
 
@@ -92,7 +90,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
     } catch (error) {
       console.error('Erro ao salvar as alterações:', error);
     } finally {
-      setLoading(false); // Esconde o modal de loading após o término da requisição
+      setLoading(false);
     }
   };
 

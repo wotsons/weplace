@@ -4,7 +4,6 @@ export async function addPlansAction(body: any){
     const response = await addPlansAcess(body);
     return response;
 }
-addPlansAction
 export async function setPlansAction(body: any, id: string){
     const response = await setPlansAcess(body, id);
     return response;

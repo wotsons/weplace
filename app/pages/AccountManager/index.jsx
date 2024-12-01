@@ -18,7 +18,7 @@ const ProfileScreen = ({ navigation }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [profileImageUrl, setProfileImageUrl] = useState(''); // Novo estado para armazenar o URL da imagem de perfil
+  const [profileImageUrl, setProfileImageUrl] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [showPersonalInfo, setShowPersonalInfo] = useState(false);
   const [showAccountInfo, setShowAccountInfo] = useState(false);
@@ -51,10 +51,9 @@ const ProfileScreen = ({ navigation }) => {
   };
 
   const handleImagePick = async () => {
-    setLoading(true); // Exibe o estado de carregamento
+    setLoading(true);
 
     try {
-      // Solicita permissão para acessar a galeria, se necessário
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
         Alert.alert('Permissão necessária', 'É necessário permitir acesso à galeria.');
@@ -62,37 +61,32 @@ const ProfileScreen = ({ navigation }) => {
         return;
       }
 
-      // Abre o seletor de imagens
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images, // Permite apenas imagens
-        quality: 1, // Qualidade máxima da imagem
-        allowsEditing: true, // Permite edição básica antes de salvar
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 1,
+        allowsEditing: true,
       });
 
-      // Verifica se o usuário cancelou a seleção
       if (result.canceled) {
         console.log('Seleção de imagem cancelada.');
         setLoading(false);
         return;
       }
 
-      const profileImage = result.assets?.[0]; // Garante que a imagem foi selecionada
+      const profileImage = result.assets?.[0];
       if (profileImage) {
-        // Faz upload da imagem para o Firebase Storage
-        const storageRef = ref(storage, `profileImages/${user.uid}`);
-        const img = await fetch(profileImage.uri); // Obtém o URI da imagem selecionada
-        const bytes = await img.blob(); // Converte para blob
-        await uploadBytes(storageRef, bytes); // Envia para o Storage
 
-        // Obtém a URL da imagem no Storage
+        const storageRef = ref(storage, `profileImages/${user.uid}`);
+        const img = await fetch(profileImage.uri);
+        const bytes = await img.blob();
+        await uploadBytes(storageRef, bytes);
+
         const downloadURL = await getDownloadURL(storageRef);
 
-        // Atualiza o Firestore com a URL da nova imagem de perfil
         await updateDoc(doc(firestore, 'usuarios', user.uid), {
           profileImageUrl: downloadURL,
         });
 
-        // Atualiza o estado da imagem de perfil no aplicativo
         setProfileImageUrl(downloadURL);
 
         Alert.alert('Sucesso', 'Imagem de perfil atualizada com sucesso!');
@@ -103,10 +97,9 @@ const ProfileScreen = ({ navigation }) => {
       console.error('Erro ao atualizar a imagem de perfil:', error);
       Alert.alert('Erro', 'Não foi possível atualizar a imagem de perfil.');
     } finally {
-      setLoading(false); // Encerra o carregamento
+      setLoading(false);
     }
   };
-
 
   const handleLogout = () => {
 
@@ -350,7 +343,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   profileImageContainer: {
-    position: 'relative', // necessário para a sobreposição do ícone
+    position: 'relative',
     alignSelf: 'center',
     marginBottom: 20,
   },
