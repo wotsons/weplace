@@ -7,7 +7,6 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 import * as ImagePicker from 'expo-image-picker';
 
-//import * as ImagePicker from 'react-native-image-picker';
 import LoadingScreen from './LoadingScreen';
 
 const RegisterSection = ({ onSwitchSection, navigation }) => {
@@ -17,7 +16,6 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
     const [phone, setPhone] = useState("");
     const [gender, setGender] = useState("");
     const [image, setImage] = useState(null);
-    const [imageUrl, setImageUrl] = useState("");
 
     const [createUserWithEmailAndPassword, user, loading, error] =
         useCreateUserWithEmailAndPassword(auth);
@@ -59,7 +57,6 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
                 await uploadBytes(storageRef, bytes);
 
                 downloadURL = await getDownloadURL(storageRef);
-                setImageUrl(downloadURL);
             }
 
             await setDoc(doc(firestore, "usuarios", userCredential.user.uid), {
