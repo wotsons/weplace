@@ -215,8 +215,8 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
           style={styles.picker}
           onValueChange={(value) => setGarage(value)}
         >
-          <Picker.Item label="Sim" value={1} />
-          <Picker.Item label="Não" value={0} />
+          <Picker.Item label="Sim" value="1" />
+          <Picker.Item label="Não" value="0" />
         </Picker>
       </View>
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, TextInput, Image, StyleSheet, TouchableOpacity, Text } from 'react-native';
-import Slider from '@react-native-community/slider';
+import { Picker } from '@react-native-picker/picker';
 import { Checkbox } from 'react-native-paper';
+import Slider from '@react-native-community/slider';
 
 const SearchBar = ({ data, setFilteredData }) => {
   const [searchText, setSearchText] = useState('');
@@ -11,6 +12,7 @@ const SearchBar = ({ data, setFilteredData }) => {
   const [rooms, setRooms] = useState();
   const [bathrooms, setBathrooms] = useState();
   const [hasGarage, setHasGarage] = useState(false);
+  const [genderPreference, setGenderPreference] = useState('any');
 
   useEffect(() => {
     const maxItemValue = Math.max(...data.map(item => item.value));
@@ -47,6 +49,10 @@ const SearchBar = ({ data, setFilteredData }) => {
 
     if (hasGarage) {
       filteredItems = filteredItems.filter(item => item.garage === 1);
+    }
+
+    if (genderPreference !== "any") {
+      filteredItems = filteredItems.filter(item => item.gender_preference === genderPreference);
     }
 
     setFilteredData(filteredItems);
@@ -98,9 +104,25 @@ const SearchBar = ({ data, setFilteredData }) => {
             />
           </View>
 
+          <View style={styles.genderContainer}>
+            <Text style={styles.label}>Preferência de Gênero</Text>
+
+            <View style={styles.pickerContainer}>
+              <Picker
+                style={styles.picker}
+                onValueChange={(itemValue) => setGenderPreference(itemValue)}
+              >
+                <Picker.Item label="Qualquer" value="any" />
+                <Picker.Item label="Apenas homens" value="male" />
+                <Picker.Item label="Apenas mulheres" value="female" />
+              </Picker>
+            </View>
+
+          </View>
+
           <View style={styles.numberInputContainer}>
             <View style={styles.checkboxContainer}>
-              <Text style={styles.checkboxLabel}>Quartos</Text>
+              <Text style={styles.label}>Quartos</Text>
               <TextInput
                 style={styles.numberInput}
                 value={rooms}
@@ -110,7 +132,7 @@ const SearchBar = ({ data, setFilteredData }) => {
             </View>
 
             <View style={styles.checkboxContainer}>
-              <Text style={styles.checkboxLabel}>Banheiros</Text>
+              <Text style={styles.label}>Banheiros</Text>
               <TextInput
                 style={styles.numberInput}
                 value={bathrooms}
@@ -120,7 +142,7 @@ const SearchBar = ({ data, setFilteredData }) => {
             </View>
 
             <View style={styles.checkboxContainer}>
-              <Text style={styles.checkboxLabel}>Garagem</Text>
+              <Text style={styles.label}>Garagem</Text>
               <Checkbox
                 status={hasGarage ? 'checked' : 'unchecked'}
                 onPress={() => setHasGarage(!hasGarage)}
@@ -216,9 +238,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  checkboxLabel: {
+  label: {
     fontSize: 16,
     color: '#000',
+  },
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 5,
+    marginBottom: 15,
+    backgroundColor: '#fff',
+    marginTop: 10,
+  },
+  picker: {
+    height: 50,
   },
   applyButton: {
     marginTop: 10,
