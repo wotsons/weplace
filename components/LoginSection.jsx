@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
 import { useSignInWithEmailAndPassword } from "react-firebase-hooks/auth";
 import { auth } from "../services/firebaseConfig";
 
@@ -23,6 +23,11 @@ const LoginSection = ({ onSwitchSection, navigation }) => {
 
 	return (
 		<View style={styles.container}>
+
+			<Image
+				source={require('@/assets/images/access_account.png')}
+				style={styles.image}
+			/>
 
 			<Text style={styles.containerTitle}>Login</Text>
 
@@ -66,6 +71,11 @@ const styles = StyleSheet.create({
 	container:{
 		alignItems: 'center',
 	},
+	image: {
+		marginTop: -100,
+		width: 400,
+		height: 400,
+	  },
 	containerTitle:{
 		color: '#6AA150',
 		fontWeight: 'bold',
@@ -102,13 +112,13 @@ const styles = StyleSheet.create({
 		borderBottomColor: "#6AA150",
 		padding: 0,
 		marginBottom: 20,
-	},errorText: {
+	},
+  errorText: {
 		color: 'red',
 		fontSize: 12,
 		marginBottom: 10,
 		textAlign: 'center',
-	  },
-
+  },
 });
 
 export default LoginSection;

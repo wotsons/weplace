@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import StarterSection from '@/components/StarterSection.jsx';
 import LoginSection from '@/components/LoginSection.jsx';
 import RegisterSection from '@/components/RegisterSection.jsx';
@@ -26,46 +26,33 @@ const Start = ({ navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
 
       <View style={styles.header}>
         <Text style={styles.headerText}>Bem-Vindo ao</Text>
         <Text style={styles.titleText}>WEPLACE</Text>
       </View>
-      <View style={styles.imageContainer}>
-        <Image
-          source={require('@/assets/images/access_account.png')}
-          style={styles.image}
-        />
-
+      <View style={styles.pageContainer}>
         {renderSection()}
       </View>
 
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingTop: 50,
     backgroundColor: '#DEDEDE',
     flexDirection: 'column',
     justifyContent: 'space-between',
   },
-  imageContainer: {
-    minHeight: 400,
-    maxHeight: 550,
+  pageContainer: {
     backgroundColor: 'white',
-    alignItems: 'center',
     borderTopLeftRadius: 40,
     borderTopRightRadius: 40,
-    paddingBottom: 60,
-  },
-  image: {
-    marginTop: -100,
-    width: 400,
-    height: 400,
+    paddingBottom: 10,
   },
   headerText: {
     color: '#6AA150',

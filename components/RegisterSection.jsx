@@ -82,7 +82,7 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
 
 
     return (
-        <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.container}>
             {loading && <Text>Carregando...</Text>}
             {error && <Text style={styles.error}>{error.message}</Text>}
             {user && <Text>Bem-vindo, {user.email}!</Text>}
@@ -157,13 +157,13 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
                     <Text style={styles.linkText}>Clique aqui</Text>
                 </TouchableOpacity>
             </View>
-        </ScrollView>
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
-        flexGrow: 1,
+        flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
     },
