@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { storage } from '../services/firebaseConfig'; // ajuste o caminho conforme necessário
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
-const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
+const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
   const [address, setAddress] = useState(selectedPlace.address);
   const [city, setCity] = useState(selectedPlace.city);
   const [state, setState] = useState(selectedPlace.state);
@@ -80,7 +80,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, fetchData }) => {
       });
 
       if (response.ok) {
-        fetchData();
+        getPlaces();
         setIsEditing(false);
         closeModal();
         Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');

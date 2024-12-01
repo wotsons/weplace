@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TextInput, StyleSheet, Keyboard, Image, FlatList, Modal, TouchableOpacity, Linking, Alert } from "react-native";
+import { View, Modal, StyleSheet, Linking, Alert } from "react-native";
 import { useIsFocused } from '@react-navigation/native';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, firestore } from "@/services/firebaseConfig";
-import { doc, getDoc } from "firebase/firestore";
+import { useUserContext } from "@/context/UserContext";
 import Header from "@/components/Header";
 import SearchBar from "@/components/SearchBar";
 import LoadingScreen from "@/components/LoadingScreen";
 import PlaceList from "@/components/PlaceList";
 import PlaceModal from "@/components/PlaceModal";
+import { doc, getDoc } from "firebase/firestore";
 
 const GENDER_MAP = {
   any: 'Qualquer',
@@ -17,8 +16,7 @@ const GENDER_MAP = {
 };
 
 const Home = () => {
-  const [user, loading] = useAuthState(auth);
-  const [userData, setUserData] = useState({});
+  const { user, userData, loading } = useUserContext();
   const [places, setPlaces] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -26,42 +24,22 @@ const Home = () => {
   const isFocused = useIsFocused();
 
   useEffect(() => {
-    fetchData();
+    if(!isFocused) return;
+    getPlaces();
   }, [isFocused]);
 
-  useEffect(() => {
-    if (user) {
-      fetchUserData(user.uid);
-
-    }
-  }, [user]);
-
-  const fetchData = async () => {
+  const getPlaces = async () => {
     try {
       const response = await fetch('http://192.168.0.125:3333/places');
       const data = await response.json();
       setPlaces(data);
       setFilteredData(data);
-      console.log("Anuncios retornados com sucesso!");
+      console.log("Anúncios retornados com sucesso!");
     } catch (error) {
       console.error('Erro ao buscar os itens:', error);
     }
   };
 
-
-  const fetchUserData = async (userID) => {
-    try {
-      const userDocRef = doc(firestore, "usuarios", userID);
-      const docSnap = await getDoc(userDocRef);
-      if (docSnap.exists()) {
-        setUserData(docSnap.data());
-      } else {
-        console.log("O documento do usuário não existe.");
-      }
-    } catch (error) {
-      console.error("Erro ao buscar informações do usuário:", error);
-    }
-  };
   const fetchCreatorPhone = async (creatorId) => {
     try {
       const userDocRef = doc(firestore, "usuarios", creatorId);
@@ -91,7 +69,7 @@ const Home = () => {
 
   const openWhatsApp = (phone) => {
     const url = `https://wa.me/${phone}`;
-    Linking.openURL(url).catch(err => console.error('Error opening WhatsApp', err));
+    Linking.openURL(url).catch(err => console.error('Erro ao abrir o WhatsApp', err));
   };
 
   if (loading) {
@@ -121,7 +99,7 @@ const Home = () => {
           openWhatsApp={openWhatsApp}
           GENDER_MAP={GENDER_MAP}
           user={user}
-          fetchData={fetchData}
+          getPlaces={getPlaces}
         />
       </Modal>
     </View>

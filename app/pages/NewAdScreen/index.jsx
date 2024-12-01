@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert, ScrollView, TouchableOpacity, Image } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, StyleSheet, Alert, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import axios from 'axios';
 
-import { auth, firestore, storage } from "@/services/firebaseConfig";
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { doc, getDoc } from "firebase/firestore";
+import { storage } from "@/services/firebaseConfig";
+import { useUserContext } from "@/context/UserContext";
+
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 import { TextInputMask } from 'react-native-masked-text';
@@ -15,8 +15,7 @@ import Header from "@/components/Header";
 import * as ImagePicker from 'expo-image-picker';
 
 const NewAdScreen = () => {
-  const [user, loading] = useAuthState(auth);
-  const [userData, setUserData] = useState({});
+  const { user, userData, loading } = useUserContext();
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
@@ -28,27 +27,6 @@ const NewAdScreen = () => {
   const [bathrooms, setBathrooms] = useState('');
   const [garage, setGarage] = useState(false);
   const [image, setImage] = useState(null);
-
-  useEffect(() => {
-    if (user) {
-      fetchUserData(user.uid);
-    }
-  }, [user]);
-
-  const fetchUserData = async (userID) => {
-    try {
-      const userDocRef = doc(firestore, "usuarios", userID);
-      const docSnap = await getDoc(userDocRef);
-
-      if (docSnap.exists()) {
-        setUserData(docSnap.data());
-      } else {
-        console.log("O documento do usuário não existe.");
-      }
-    } catch (error) {
-      console.error("Erro ao buscar informações do usuário:", error);
-    }
-  };
 
   const pickImage = async () => {
     // Solicitar permissão de acesso à biblioteca de mídia

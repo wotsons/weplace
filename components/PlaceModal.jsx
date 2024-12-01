@@ -3,7 +3,7 @@ import { View, Modal, Text, Image, TouchableOpacity, StyleSheet, ScrollView } fr
 import PlaceForm from './PlaceForm';
 
 const PlaceModal = ({
-  fetchData,
+  getPlaces,
   closeModal,
   selectedPlace,
   setSelectedPlace,
@@ -15,7 +15,7 @@ const PlaceModal = ({
   const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
-    fetchData();
+    getPlaces();
   }, [isEditing]);
 
   return (
@@ -34,7 +34,7 @@ const PlaceModal = ({
               setSelectedPlace={setSelectedPlace}
               saveChanges={saveChanges}
               setIsEditing={setIsEditing}
-              fetchData={fetchData}
+              getPlaces={getPlaces}
               closeModal={closeModal}
             />
           ) : (
