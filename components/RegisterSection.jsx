@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, TextInput, ScrollView, Image } from 'react-native';
-import { useCreateUserWithEmailAndPassword } from "react-firebase-hooks/auth";
-import { auth, firestore, storage } from "../services/firebaseConfig";
-import { doc, setDoc } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { View, Text, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
+
+import { useUserContext } from "@/context/UserContext";
 
 import * as ImagePicker from 'expo-image-picker';
 
@@ -16,9 +14,7 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
     const [phone, setPhone] = useState("");
     const [gender, setGender] = useState("");
     const [image, setImage] = useState(null);
-
-    const [createUserWithEmailAndPassword, user, loading, error] =
-        useCreateUserWithEmailAndPassword(auth);
+    const { user, loading, register, authError } = useUserContext();
 
     useEffect(() => {
         if (user) {
@@ -44,35 +40,6 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
         }
     };
 
-    const handleSignUp = async () => {
-        try {
-            const userCredential = await createUserWithEmailAndPassword(email, password);
-
-            let downloadURL = null;
-
-            if (image) {
-                const storageRef = ref(storage, `profileImages/${userCredential.user.uid}`);
-                const img = await fetch(image.uri);
-                const bytes = await img.blob();
-                await uploadBytes(storageRef, bytes);
-
-                downloadURL = await getDownloadURL(storageRef);
-            }
-
-            await setDoc(doc(firestore, "usuarios", userCredential.user.uid), {
-                name: name,
-                phone: phone,
-                gender: gender,
-                email: email,
-                profileImageUrl: downloadURL || '',
-            });
-
-            console.log("Informações do usuário salvas com sucesso no Firestore");
-
-        } catch (error) {
-            console.error("Erro ao criar usuário: ", error);
-        }
-    };
     if (loading) {
         return <LoadingScreen />
     }
@@ -81,8 +48,7 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
     return (
         <View style={styles.container}>
             {loading && <Text>Carregando...</Text>}
-            {error && <Text style={styles.error}>{error.message}</Text>}
-            {user && <Text>Bem-vindo, {user.email}!</Text>}
+            {user && <Text>Bem-vindo, {user?.email}!</Text>}
 
             <Text style={styles.containerTitle}>Cadastro</Text>
 
@@ -141,11 +107,15 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
 
             <TouchableOpacity
                 style={[styles.buttonLogin, { backgroundColor: email && password && name && phone && gender && image ? '#6FD33F' : '#A9A9A9' }]}
-                onPress={handleSignUp}
+                onPress={()=> {
+                    register(image)
+                }}
                 disabled={!email || !password || !name || !phone || !gender || !image}
             >
                 <Text style={styles.buttonText}>Finalizar</Text>
             </TouchableOpacity>
+
+            {authError && <Text style={styles.errorText}>Erro ao realizar registro: {authError.message}</Text>}
 
             <View style={styles.footerContainer}>
                 <Text>Já tem uma conta?{' '}</Text>
@@ -246,6 +216,12 @@ const styles = StyleSheet.create({
         height: '100%',
         borderRadius: 50,
     },
+    errorText: {
+		color: 'red',
+		fontSize: 12,
+		marginBottom: 10,
+		textAlign: 'center',
+  },
 });
 
 export default RegisterSection;

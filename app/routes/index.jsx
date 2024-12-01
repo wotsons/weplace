@@ -6,13 +6,13 @@ import Home from "../pages/Home";
 import NewAdScreen from "../pages/NewAdScreen";
 import AccountManager from "../pages/AccountManager";
 
-import { UserProvider } from '@/context/UserContext';
+
 
 const { Navigator, Screen } = createBottomTabNavigator();
 
 export function Routes() {
   return (
-    <UserProvider>
+
       <Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
@@ -37,7 +37,7 @@ export function Routes() {
         <Screen name="Novo anúncio" component={NewAdScreen} />
         <Screen name="Perfil" component={AccountManager} />
       </Navigator>
-    </UserProvider>
+
   );
 }
 

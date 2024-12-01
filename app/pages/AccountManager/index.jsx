@@ -11,44 +11,19 @@ import * as ImagePicker from 'expo-image-picker';
 import LoadingScreen from '@/components/LoadingScreen';
 import Header from '@/components/Header';
 
+import { useUserContext } from "@/context/UserContext";
+
 const ProfileScreen = ({ navigation }) => {
-  const [user, loading] = useAuthState(auth);
+  const { user, userData, loading, refreshUserData } = useUserContext();
+
   const [imageLoading, setLoading] = useState('');
-  const [userData, setUserData] = useState({});
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [profileImageUrl, setProfileImageUrl] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [showPersonalInfo, setShowPersonalInfo] = useState(false);
   const [showAccountInfo, setShowAccountInfo] = useState(false);
   const [newPassword, setNewPassword] = useState('');
 
-  useEffect(() => {
-    if (user) {
-      fetchUserData(user.uid);
-    }
-  }, [user]);
-
-  const fetchUserData = async (userID) => {
-    try {
-      const userDocRef = doc(firestore, 'usuarios', userID);
-      const docSnap = await getDoc(userDocRef);
-
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        setUserData(data);
-        setName(data.name);
-        setEmail(user.email);
-        setPhone(data.phone);
-        setProfileImageUrl(data.profileImageUrl);
-      } else {
-        console.log('O documento do usuário não existe.');
-      }
-    } catch (error) {
-      console.error('Erro ao buscar informações do usuário:', error);
-    }
-  };
 
   const handleImagePick = async () => {
     setLoading(true);
@@ -87,8 +62,7 @@ const ProfileScreen = ({ navigation }) => {
           profileImageUrl: downloadURL,
         });
 
-        setProfileImageUrl(downloadURL);
-
+        refreshUserData();
         Alert.alert('Sucesso', 'Imagem de perfil atualizada com sucesso!');
       } else {
         Alert.alert('Erro', 'Nenhuma imagem válida foi selecionada.');
@@ -117,7 +91,6 @@ const ProfileScreen = ({ navigation }) => {
     try {
       const userDocRef = doc(firestore, 'usuarios', user.uid);
       await updateDoc(userDocRef, { name, phone });
-      setUserData({ name, phone });
       setIsEditing(false);
       Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');
     } catch (error) {
@@ -148,13 +121,13 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <Header user={userData.name} profileImageUrl={profileImageUrl} />
+      <Header user={userData.name} profileImageUrl={userData.profileImageUrl} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <Text style={styles.title}>Configurações de Conta</Text>
 
         <TouchableOpacity style={styles.profileImageContainer} onPress={handleImagePick}>
-          {profileImageUrl ? (
-            <Image source={{ uri: profileImageUrl }} style={styles.profileImage} />
+          {userData.profileImageUrl ? (
+            <Image source={{ uri: userData.profileImageUrl }} style={styles.profileImage} />
           ) : (
             <Image source={require('@/assets/images/user.png')} style={styles.profileImage} />
           )}

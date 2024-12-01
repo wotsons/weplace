@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
-import { useSignInWithEmailAndPassword } from "react-firebase-hooks/auth";
-import { auth } from "../services/firebaseConfig";
+
+import { useUserContext } from "@/context/UserContext";
 
 const LoginSection = ({ onSwitchSection, navigation }) => {
+const { user, authError, login } = useUserContext();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const [signInWithEmailAndPassword, user, loading, error] = useSignInWithEmailAndPassword(auth);
 
   const handleSignIn = () => {
-    signInWithEmailAndPassword(email, password);
-		setEmail('')
-		setPassword('')
+    login(email, password);
+	setEmail('')
+	setPassword('')
   };
 
 	useEffect(() => {
@@ -46,7 +46,7 @@ const LoginSection = ({ onSwitchSection, navigation }) => {
 				onChangeText={(text) => setPassword(text)}
 			/>
 
-			{error && <Text style={styles.errorText}>Erro ao realizar login!</Text>}
+			{authError && <Text style={styles.errorText}>Erro ao realizar login!</Text>}
 
 			<TouchableOpacity
 				style={[styles.buttonLogin, { backgroundColor: email && password ? '#6FD33F' : '#A9A9A9' }]}
