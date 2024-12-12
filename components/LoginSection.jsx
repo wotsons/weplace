@@ -4,22 +4,21 @@ import { View, Text, TouchableOpacity, StyleSheet, TextInput, Image } from 'reac
 import { useUserContext } from "@/context/UserContext";
 
 const LoginSection = ({ onSwitchSection, navigation }) => {
-const { user, authError, login } = useUserContext();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-
-  const handleSignIn = () => {
-    login(email, password);
-	setEmail('')
-	setPassword('')
-  };
+	const { user, authError, login } = useUserContext();
+	const [email, setEmail] = useState('');
+	const [password, setPassword] = useState('');
 
 	useEffect(() => {
 		if (user) {
 			navigation.navigate('Home');
 		}
-	}, [user, navigation]);
+	}, [user]);
+
+	const handleSignIn = () => {
+		login(email, password);
+		setEmail('')
+		setPassword('')
+	};
 
 	return (
 		<View style={styles.container}>
@@ -75,7 +74,7 @@ const styles = StyleSheet.create({
 		marginTop: -100,
 		width: 400,
 		height: 400,
-	  },
+	},
 	containerTitle:{
 		color: '#6AA150',
 		fontWeight: 'bold',
@@ -113,12 +112,12 @@ const styles = StyleSheet.create({
 		padding: 0,
 		marginBottom: 20,
 	},
-  errorText: {
+	errorText: {
 		color: 'red',
 		fontSize: 12,
 		marginBottom: 10,
 		textAlign: 'center',
-  },
+	},
 });
 
 export default LoginSection;

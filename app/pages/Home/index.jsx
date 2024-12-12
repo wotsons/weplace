@@ -9,6 +9,8 @@ import PlaceList from "@/components/PlaceList";
 import PlaceModal from "@/components/PlaceModal";
 import { doc, getDoc } from "firebase/firestore";
 
+import { firestore } from '@/services/firebaseConfig';
+
 const GENDER_MAP = {
   any: 'Qualquer',
   male: 'Apenas homens',

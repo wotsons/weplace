@@ -14,11 +14,11 @@ import Header from '@/components/Header';
 import { useUserContext } from "@/context/UserContext";
 
 const ProfileScreen = ({ navigation }) => {
-  const { user, userData, loading, refreshUserData } = useUserContext();
+  const { user, userData, loading, refreshUserData, editUserInfo } = useUserContext();
 
   const [imageLoading, setLoading] = useState('');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(userData.name || '');
+  const [phone, setPhone] = useState(userData.phone || '');
   const [isEditing, setIsEditing] = useState(false);
   const [showPersonalInfo, setShowPersonalInfo] = useState(false);
   const [showAccountInfo, setShowAccountInfo] = useState(false);
@@ -89,8 +89,7 @@ const ProfileScreen = ({ navigation }) => {
 
   const handleSave = async () => {
     try {
-      const userDocRef = doc(firestore, 'usuarios', user.uid);
-      await updateDoc(userDocRef, { name, phone });
+      editUserInfo(name, phone);
       setIsEditing(false);
       Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');
     } catch (error) {
@@ -98,6 +97,15 @@ const ProfileScreen = ({ navigation }) => {
       Alert.alert('Erro', 'Não foi possível atualizar as informações.');
     }
   };
+
+  const phoneMask = (value) => {
+    if (!value) return "";
+    value = value.replace(/\D/g, "");
+    value = value.substring(0, 11);
+    value = value.replace(/(\d{2})(\d)/, "($1) $2");
+    value = value.replace(/(\d)(\d{4})$/, "$1-$2");
+    return value;
+};
 
   const handleChangePassword = async () => {
     try {
@@ -155,7 +163,7 @@ const ProfileScreen = ({ navigation }) => {
                   style={styles.input}
                   placeholder="Telefone"
                   value={phone}
-                  onChangeText={setPhone}
+                  onChangeText={(text) => setPhone(phoneMask(text))}
                 />
                 <View style={styles.buttonContainer}>
                   <TouchableOpacity style={styles.saveButton} onPress={handleSave}>

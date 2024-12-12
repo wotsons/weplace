@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import StarterSection from '@/components/StarterSection.jsx';
 import LoginSection from '@/components/LoginSection.jsx';

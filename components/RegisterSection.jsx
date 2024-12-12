@@ -14,7 +14,7 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
     const [phone, setPhone] = useState("");
     const [gender, setGender] = useState("");
     const [image, setImage] = useState(null);
-    const { user, loading, register, authError } = useUserContext();
+    const { user, register, authError, loading } = useUserContext();
 
     useEffect(() => {
         if (user) {
@@ -40,6 +40,33 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
         }
     };
 
+    const handleSignUp = async () => {
+        register(name, email, password, image, phone, gender).then(() => {
+            resetFields();
+            onSwitchSection('StarterSection');
+        })
+    }
+
+    const phoneMask = (value) => {
+        if (!value) return "";
+        value = value.replace(/\D/g, "");
+        value = value.substring(0, 11);
+        value = value.replace(/(\d{2})(\d)/, "($1) $2");
+        value = value.replace(/(\d)(\d{4})$/, "$1-$2");
+        return value;
+    };
+
+    const resetFields = () => {
+        setEmail("");
+        setPassword("");
+        setName("");
+        setPhone("");
+        setGender("");
+        setImage(null);
+    };
+
+
+
     if (loading) {
         return <LoadingScreen />
     }
@@ -47,8 +74,6 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
 
     return (
         <View style={styles.container}>
-            {loading && <Text>Carregando...</Text>}
-            {user && <Text>Bem-vindo, {user?.email}!</Text>}
 
             <Text style={styles.containerTitle}>Cadastro</Text>
 
@@ -72,7 +97,7 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
                 style={[styles.input, { borderBottomColor: phone ? "#6FD33F" : "#A9A9A9" }]}
                 placeholder="Número de Telefone"
                 value={phone}
-                onChangeText={(text) => setPhone(text)}
+                onChangeText={(text) => setPhone(phoneMask(text))}
             />
             <TextInput
                 style={[styles.input, { borderBottomColor: email && password ? "#6FD33F" : "#A9A9A9" }]}
@@ -107,13 +132,13 @@ const RegisterSection = ({ onSwitchSection, navigation }) => {
 
             <TouchableOpacity
                 style={[styles.buttonLogin, { backgroundColor: email && password && name && phone && gender && image ? '#6FD33F' : '#A9A9A9' }]}
-                onPress={()=> {
-                    register(image)
-                }}
+                onPress={handleSignUp}
                 disabled={!email || !password || !name || !phone || !gender || !image}
             >
                 <Text style={styles.buttonText}>Finalizar</Text>
             </TouchableOpacity>
+
+            {user && <Text>Bem-vindo, {user?.email}!</Text>}
 
             {authError && <Text style={styles.errorText}>Erro ao realizar registro: {authError.message}</Text>}
 

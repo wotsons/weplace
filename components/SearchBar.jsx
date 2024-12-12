@@ -16,7 +16,6 @@ const SearchBar = ({ data, setFilteredData }) => {
 
   useEffect(() => {
     const maxItemValue = Math.max(...data.map(item => item.value));
-    console.log(maxItemValue);
     setSliderMaxValue(maxItemValue);
     setMaxPrice(parseInt(maxItemValue));
   }, [data]);
@@ -56,6 +55,7 @@ const SearchBar = ({ data, setFilteredData }) => {
     }
 
     setFilteredData(filteredItems);
+    setShowAdvancedFilters(false)
   };
 
   return (
@@ -105,10 +105,11 @@ const SearchBar = ({ data, setFilteredData }) => {
           </View>
 
           <View style={styles.genderContainer}>
-            <Text style={styles.label}>Preferência de Gênero</Text>
+            <Text style={styles.label}>Preferência de Gêneroaa</Text>
 
             <View style={styles.pickerContainer}>
               <Picker
+                selectedValue={genderPreference}
                 style={styles.picker}
                 onValueChange={(itemValue) => setGenderPreference(itemValue)}
               >
@@ -117,6 +118,7 @@ const SearchBar = ({ data, setFilteredData }) => {
                 <Picker.Item label="Apenas mulheres" value="female" />
               </Picker>
             </View>
+
 
           </View>
 

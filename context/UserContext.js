@@ -1,20 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+
+import { auth, firestore, storage } from '@/services/firebaseConfig';
+
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, firestore } from '@/services/firebaseConfig';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const UserContext = createContext();
 
 export const UserProvider = ({ children }) => {
   const [user, loading] = useAuthState(auth);
   const [userData, setUserData] = useState({});
-  const [userLoading, setUserLoading] = useState(true);
+  const [userLoading, setUserLoading] = useState(false);
   const [authError, setAuthError] = useState(null);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   useEffect(() => {
-    fetchUserData();
-  }, [user]);
+    if (!isRegistering) {
+      fetchUserData();
+    }
+  }, [user, isRegistering]);
 
   const fetchUserData = async () => {
     if (!user) {
@@ -38,35 +44,48 @@ export const UserProvider = ({ children }) => {
     }
   };
 
-  const register = async (image) => {
+  const editUserInfo = async ( name, phone ) => {
     try {
-        const userCredential = await createUserWithEmailAndPassword(email, password);
-
-        let downloadURL = null;
-
-        if (image) {
-            const storageRef = ref(storage, `profileImages/${userCredential.user.uid}`);
-            const img = await fetch(image.uri);
-            const bytes = await img.blob();
-            await uploadBytes(storageRef, bytes);
-
-            downloadURL = await getDownloadURL(storageRef);
-        }
-
-        await setDoc(doc(firestore, "usuarios", userCredential.user.uid), {
-            name: name,
-            phone: phone,
-            gender: gender,
-            email: email,
-            profileImageUrl: downloadURL || '',
-        });
-
-        console.log("Informações do usuário salvas com sucesso no Firestore");
-
+      const userDocRef = doc(firestore, 'usuarios', user.uid);
+      await updateDoc(userDocRef, { name: name, phone: phone });
+      fetchUserData();
+      console.log('Informações atualizadas com sucesso.');
     } catch (error) {
-        console.error("Erro ao criar usuário: ", error);
+      console.error('Erro ao atualizar informações do usuário:', error);
     }
-};
+  };
+
+  const register = async (name, email, password, image, phone, gender) => {
+    setIsRegistering(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+
+      let downloadURL = null;
+
+      if (image) {
+        const storageRef = ref(storage, `profileImages/${userCredential.user.uid}`);
+        const img = await fetch(image.uri);
+        const bytes = await img.blob();
+        await uploadBytes(storageRef, bytes);
+
+        downloadURL = await getDownloadURL(storageRef);
+      }
+
+      await setDoc(doc(firestore, "usuarios", userCredential.user.uid), {
+        name: name,
+        phone: phone,
+        gender: gender,
+        email: email,
+        profileImageUrl: downloadURL || '',
+      });
+
+      console.log("Informações do usuário salvas com sucesso no Firestore");
+    } catch (error) {
+      console.error("Erro ao criar usuário: ", error);
+    } finally {
+      setIsRegistering(false);
+    }
+  };
 
   const login = async (email, password) => {
     try {
@@ -95,18 +114,19 @@ export const UserProvider = ({ children }) => {
 
   return (
     <UserContext.Provider
-      value={{
-        user,
-        userData,
-        loading: loading || userLoading,
-        authError,
-        register,
-        login,
-        logout,
-        refreshUserData: fetchUserData
-      }}
+    value={{
+      user,
+      userData,
+      loading: loading || userLoading || isRegistering,
+      authError,
+      register,
+      login,
+      logout,
+      refreshUserData: fetchUserData,
+      editUserInfo
+    }}
     >
-      {children}
+    {children}
     </UserContext.Provider>
   );
 };
