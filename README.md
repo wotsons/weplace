@@ -16,7 +16,7 @@ Aplicativo de **moradia compartilhada**: usuários cadastram anúncios de imóve
 
 | Camada | Tecnologias |
 |---|---|
-| App (`frontend/`) | React Native, Expo 51, Expo Router, TypeScript/JavaScript, React Native Paper, Axios |
+| App (`frontend/`) | React Native 0.88, React 19, Expo SDK 58, Expo Router, React Navigation 7, TypeScript/JavaScript, React Native Paper, Axios |
 | Serviços de nuvem | Firebase Authentication, Firestore (dados do usuário), Firebase Storage (imagens) |
 | API (`backend/`) | Node.js, Express, mysql2 |
 | Banco | MySQL 8 |
@@ -98,7 +98,9 @@ Em um celular físico, defina `EXPO_PUBLIC_API_URL` com o IP da sua máquina na 
 │       ├── models/           # acesso ao MySQL
 │       └── config/           # conexão com o banco
 ├── frontend/
-│   ├── app/                  # telas (Expo Router)
+│   ├── app/                  # rotas do Expo Router
+│   ├── screens/              # telas (Start, Home, NewAdScreen, AccountManager)
+│   ├── navigation/           # navegação por abas
 │   ├── components/           # componentes reutilizáveis
 │   ├── context/              # UserContext (estado de autenticação)
 │   └── services/             # api, auth, firestore e storage
