@@ -72,6 +72,8 @@ npm run dev
 
 A API sobe em `http://localhost:3333`.
 
+> O `.env.example` já traz `MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL=true`, necessário para falar com o MySQL 8 do Docker sem TLS (o `mysql2` 3.x bloqueia isso por padrão). **Em produção use `MYSQL_SSL=true`** e remova essa opção.
+
 ### 3. Frontend
 
 ```bash
