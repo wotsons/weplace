@@ -52,7 +52,7 @@ const NewAdScreen = () => {
       return;
     }
 
-    const valueInCents = parseFloat(value.replace(/[R$\s.]/g, '').replace(',', '.'));
+    const valueInReais = parseFloat(value.replace(/[R$\s.]/g, '').replace(',', '.'));
 
     let imageDownloadURL = null;
 
@@ -78,7 +78,7 @@ const NewAdScreen = () => {
       city,
       state,
       guests: parseInt(guests, 10),
-      value: valueInCents,
+      value: valueInReais,
       gender_preference: genderPreference,
       description,
       rooms: parseInt(rooms, 10),
@@ -88,12 +88,7 @@ const NewAdScreen = () => {
     };
 
     try {
-      createPlace(adData);
-      // await axios.post('http://192.168.0.125:3333/places', adData, {
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   }
-      // });
+      await createPlace(adData);
 
       Alert.alert('Sucesso', 'Anúncio criado com sucesso!');
       clearFormFields();

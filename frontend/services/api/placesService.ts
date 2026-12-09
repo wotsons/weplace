@@ -1,9 +1,21 @@
 import api from "./api";
 
-interface PlaceData {
-    name: string;
+export type GenderPreference = "any" | "male" | "female";
+
+// Espelha a tabela `places` do backend (backend/init.sql).
+export interface PlaceData {
+    id_user: string;
     address: string;
+    city: string;
+    state: string;
+    guests: number;
+    rooms: number;
+    bathrooms: number;
+    garage: boolean;
+    value: number;
     description?: string;
+    gender_preference: GenderPreference;
+    image_url?: string | null;
 }
 
 export async function createPlace(placeData: PlaceData) {
@@ -26,17 +38,7 @@ export async function getPlaces() {
     }
 }
 
-export async function getPlaceById(id: string) {
-    try {
-        const response = await api.get(`/places/${id}`);
-        return response.data;
-    } catch (error) {
-        console.error("Erro ao buscar local por ID:", error);
-        throw error;
-    }
-}
-
-export async function updatePlace(id: string, placeData: Partial<PlaceData>) {
+export async function updatePlace(id: string | number, placeData: Partial<Omit<PlaceData, "id_user">>) {
     try {
         const response = await api.put(`/places/${id}`, placeData);
         return response.data;
@@ -46,7 +48,7 @@ export async function updatePlace(id: string, placeData: Partial<PlaceData>) {
     }
 }
 
-export async function deletePlace(id: string) {
+export async function deletePlace(id: string | number) {
     try {
         await api.delete(`/places/${id}`);
     } catch (error) {

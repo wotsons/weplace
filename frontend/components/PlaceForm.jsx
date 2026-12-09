@@ -62,7 +62,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
     }
 
     try {
-      updatePlace(selectedPlace.id, {
+      await updatePlace(selectedPlace.id, {
         address: address,
         city: city,
         state: state,
@@ -76,7 +76,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
         image_url: imageDownloadURL
       })
 
-      getPlaces();
+      await getPlaces();
       setIsEditing(false);
       closeModal();
       Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');
