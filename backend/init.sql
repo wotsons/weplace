@@ -2,7 +2,7 @@ CREATE DATABASE IF NOT EXISTS weplacedb;
 
 USE weplacedb;
 
-CREATE TABLE places (
+CREATE TABLE IF NOT EXISTS places (
     id INT PRIMARY KEY AUTO_INCREMENT,
     id_user VARCHAR(255) NOT NULL,
     address VARCHAR(255) NOT NULL,
@@ -20,12 +20,7 @@ CREATE TABLE places (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-SELECT * from places;
-
-ALTER TABLE places
-ADD COLUMN image_url VARCHAR(255);
-
-
+-- Dados de exemplo
 INSERT INTO places (id_user, address, city, state, image_url, guests, rooms, bathrooms, garage, value, description, gender_preference, created_at, updated_at) VALUES
 ('user_3', 'Rua 179, Bairro 40', 'São Paulo', 'CE', NULL, 5, 1, 3, TRUE, 729.27, 'Descrição do imóvel 1.', 'any', '2025-01-17 21:39:43', '2025-02-16 21:39:43'),
 ('user_10', 'Rua 14, Bairro 9', 'Belo Horizonte', 'SP', NULL, 9, 4, 2, TRUE, 273.1, 'Descrição do imóvel 2.', 'male', '2025-02-21 21:39:43', '2025-03-08 21:39:43'),
