@@ -46,7 +46,8 @@ class PlaceModel {
 
   static async deletePlace(id) {
     try {
-      await connection.execute('DELETE FROM places WHERE id = ?', [id]);
+      const [result] = await connection.execute('DELETE FROM places WHERE id = ?', [id]);
+      return result;
     } catch (error) {
       console.error('Erro ao excluir lugar:', error);
       throw error;

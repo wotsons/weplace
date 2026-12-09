@@ -1,5 +1,7 @@
 const PlaceModel = require('../models/placeModel');
 
+// O corpo da requisição já chega validado e normalizado pelo middleware
+// (src/middlewares/validatePlace.js).
 class PlaceController {
   static async getAllPlaces(req, res) {
     try {
@@ -13,25 +15,8 @@ class PlaceController {
 
   static async createPlace(req, res) {
     try {
-      const { id_user, address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url } = req.body;
-
-      // Adicionando as novas colunas `rooms`, `bathrooms` e `garage`
-      const newPlace = await PlaceModel.createPlace({
-        id_user,
-        address,
-        city,
-        state,
-        guests,
-        value,
-        description,
-        gender_preference,
-        rooms,
-        bathrooms,
-        garage,
-        image_url
-      });
-
-      res.json(newPlace);
+      const result = await PlaceModel.createPlace(req.body);
+      res.status(201).json({ id: result.insertId, ...req.body });
     } catch (error) {
       console.error(error);
       res.status(500).json({ error: 'Internal Server Error' });
@@ -40,25 +25,13 @@ class PlaceController {
 
   static async updatePlace(req, res) {
     try {
-      const { id } = req.params;
-      const { address, city, state, guests, value, description, gender_preference, rooms, bathrooms, garage, image_url } = req.body;
+      const result = await PlaceModel.updatePlace(req.params.id, req.body);
 
-      // Atualizando com as novas colunas `rooms`, `bathrooms` e `garage`
-      const updatedPlace = await PlaceModel.updatePlace(id, {
-        address,
-        city,
-        state,
-        guests,
-        value,
-        description,
-        gender_preference,
-        rooms,
-        bathrooms,
-        garage,
-        image_url
-      });
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ error: 'Place not found' });
+      }
 
-      res.json(updatedPlace);
+      res.json({ id: Number(req.params.id), ...req.body });
     } catch (error) {
       console.error(error);
       res.status(500).json({ error: 'Internal Server Error' });
@@ -67,9 +40,11 @@ class PlaceController {
 
   static async deletePlace(req, res) {
     try {
-      const { id } = req.params;
+      const result = await PlaceModel.deletePlace(req.params.id);
 
-      await PlaceModel.deletePlace(id);
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ error: 'Place not found' });
+      }
 
       res.json({ message: 'Place deleted successfully' });
     } catch (error) {
