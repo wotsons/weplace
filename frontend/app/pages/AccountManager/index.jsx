@@ -1,0 +1,343 @@
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Alert, ScrollView, Image, TouchableOpacity, TextInput } from 'react-native';
+
+import * as ImagePicker from 'expo-image-picker';
+
+import LoadingScreen from '@/components/LoadingScreen';
+import Header from '@/components/Header';
+
+import { useUserContext } from "@/context/UserContext";
+import { updateUser } from '@/services/firestore/firestoreService';
+import { uploadImage } from '@/services/storage/storageService';
+import { updateUserPassword } from '@/services/auth/authService';
+
+const ProfileScreen = ({ navigation }) => {
+  const { user, userData, loading, refreshUserData, editUserInfo, logout } = useUserContext();
+
+  const [imageLoading, setLoading] = useState('');
+  const [name, setName] = useState(userData.name || '');
+  const [phone, setPhone] = useState(userData.phone || '');
+  const [isEditing, setIsEditing] = useState(false);
+  const [showPersonalInfo, setShowPersonalInfo] = useState(false);
+  const [showAccountInfo, setShowAccountInfo] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+
+
+  const handleImagePick = async () => {
+    setLoading(true);
+
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) {
+        Alert.alert('Permissão necessária', 'É necessário permitir acesso à galeria.');
+        setLoading(false);
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 1,
+        allowsEditing: true,
+      });
+
+      if (result.canceled) {
+        console.log('Seleção de imagem cancelada.');
+        setLoading(false);
+        return;
+      }
+
+      const profileImage = result.assets?.[0];
+
+      if (profileImage) {
+        const img = await fetch(profileImage.uri);
+        const bytes = await img.blob();
+
+        const downloadURL = await uploadImage(bytes, `profileImages/${user.uid}`)
+
+        await updateUser({
+            profileImageUrl: downloadURL,
+          },
+          user.uid
+        );
+
+        refreshUserData();
+        Alert.alert('Sucesso', 'Imagem de perfil atualizada com sucesso!');
+      } else {
+        Alert.alert('Erro', 'Nenhuma imagem válida foi selecionada.');
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar a imagem de perfil:', error);
+      Alert.alert('Erro', 'Não foi possível atualizar a imagem de perfil.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout()
+      .then(() => {
+        navigation.navigate('Start')
+      })
+      .catch((error) => {
+        console.error('Erro ao fazer logout:', error);
+        Alert.alert('Erro', 'Não foi possível fazer logout.');
+      });
+  };
+
+  const handleSave = async () => {
+    try {
+      editUserInfo(name, phone);
+      setIsEditing(false);
+      Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');
+    } catch (error) {
+      console.error('Erro ao atualizar informações do usuário:', error);
+      Alert.alert('Erro', 'Não foi possível atualizar as informações.');
+    }
+  };
+
+  const phoneMask = (value) => {
+    if (!value) return "";
+    value = value.replace(/\D/g, "");
+    value = value.substring(0, 11);
+    value = value.replace(/(\d{2})(\d)/, "($1) $2");
+    value = value.replace(/(\d)(\d{4})$/, "$1-$2");
+    return value;
+};
+
+  const handleChangePassword = async () => {
+    try {
+      if (newPassword.length < 6) {
+        Alert.alert('Erro', 'A senha deve ter pelo menos 6 caracteres.');
+        return;
+      }
+      await updateUserPassword(user, newPassword);
+      setNewPassword('');
+      setShowAccountInfo(false);
+      Alert.alert('Sucesso', 'Senha atualizada com sucesso.');
+    } catch (error) {
+      console.error('Erro ao atualizar a senha:', error);
+      Alert.alert('Erro', 'Não foi possível atualizar a senha.');
+    }
+  };
+
+  if (loading || imageLoading) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <View style={styles.container}>
+      <Header user={userData.name} profileImageUrl={userData.profileImageUrl} />
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <Text style={styles.title}>Configurações de Conta</Text>
+
+        <TouchableOpacity style={styles.profileImageContainer} onPress={handleImagePick}>
+          {userData.profileImageUrl ? (
+            <Image source={{ uri: userData.profileImageUrl }} style={styles.profileImage} />
+          ) : (
+            <Image source={require('@/assets/images/user.png')} style={styles.profileImage} />
+          )}
+          <Image source={require('@/assets/images/pen.png')} style={styles.editIcon} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.infoSection} onPress={() => setShowPersonalInfo(!showPersonalInfo)}>
+          <Image source={require('@/assets/images/user.png')} style={styles.userImage} />
+          <Text style={styles.sectionText}>Informações pessoais</Text>
+          <Image source={require('@/assets/images/right-arrow.png')} style={styles.arrowImage} />
+        </TouchableOpacity>
+
+
+        {showPersonalInfo && (
+          <View style={styles.personalInfo}>
+            {isEditing ? (
+              <>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Nome"
+                  value={name}
+                  onChangeText={setName}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Telefone"
+                  value={phone}
+                  onChangeText={(text) => setPhone(phoneMask(text))}
+                />
+                <View style={styles.buttonContainer}>
+                  <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+                    <Text style={styles.buttonText}>Salvar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.cancelButton} onPress={() => setIsEditing(false)}>
+                    <Text style={styles.buttonText}>Cancelar</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.infoText}>Nome: {userData.name}</Text>
+                <Text style={styles.infoText}>Email: {user.email}</Text>
+                <Text style={styles.infoText}>Telefone: {userData.phone}</Text>
+                <TouchableOpacity style={styles.editButton} onPress={() => setIsEditing(true)}>
+                  <Text style={styles.buttonText}>Editar</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        )}
+
+        <TouchableOpacity style={styles.infoSection} onPress={() => setShowAccountInfo(!showAccountInfo)}>
+          <Image source={require('@/assets/images/setting.png')} style={styles.engineImage} />
+          <Text style={styles.sectionText}>Conta</Text>
+          <Image source={require('@/assets/images/right-arrow.png')} style={styles.arrowImage} />
+        </TouchableOpacity>
+
+        {showAccountInfo && (
+          <View style={styles.accountInfo}>
+            <TextInput
+              style={styles.input}
+              placeholder="Nova Senha"
+              secureTextEntry
+              value={newPassword}
+              onChangeText={setNewPassword}
+            />
+            <TouchableOpacity style={styles.saveButton} onPress={handleChangePassword}>
+              <Text style={styles.buttonText}>Atualizar Senha</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+              <Text style={styles.buttonText}>Sair</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingTop: 10,
+    paddingHorizontal: 16,
+  },
+  title: {
+    textAlign: 'center',
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    color: '#333',
+  },
+  scrollContainer: {
+    padding: 20,
+  },
+  infoSection: {
+    flexDirection: 'row',
+    padding: 15,
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ccc',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    marginBottom: 10,
+    elevation: 2,
+  },
+  arrowImage: {
+    marginLeft: 'auto',
+    width: 20,
+    height: 20,
+  },
+  userImage: {
+    marginRight: 15,
+    width: 25,
+    height: 25,
+  },
+  engineImage: {
+    marginRight: 15,
+    width: 27,
+    height: 27,
+  },
+  personalInfo: {
+    padding: 15,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    marginBottom: 20,
+    elevation: 2,
+  },
+  input: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#ccc',
+    marginBottom: 10,
+    padding: 8,
+    borderRadius: 5,
+    backgroundColor: '#fff',
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  saveButton: {
+    backgroundColor: '#4CAF50',
+    padding: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  cancelButton: {
+    backgroundColor: '#f44336',
+    padding: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  editButton: {
+    backgroundColor: '#FFD700',
+    padding: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  logoutButton: {
+    backgroundColor: '#FF3C2D',
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  buttonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  sectionText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  infoText: {
+    fontSize: 16,
+    marginBottom: 10,
+  },
+  accountInfo: {
+    padding: 15,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    marginBottom: 20,
+    elevation: 2,
+  },
+  profileImageContainer: {
+    position: 'relative',
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+  profileImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+  },
+  editIcon: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15
+  },
+});
+
+export default ProfileScreen;
