@@ -16,6 +16,10 @@ const LoginSection = ({ onSwitchSection, navigation }) => {
 
 	const handleSignIn = () => {
 		login(email, password);
+		cleanForm()
+	};
+
+	const cleanForm = () => {
 		setEmail('')
 		setPassword('')
 	};

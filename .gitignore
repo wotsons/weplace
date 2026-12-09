@@ -18,3 +18,10 @@ web-build/
 
 expo-env.d.ts
 # @end expo-cli
+# Windows/WSL
+*Zone.Identifier
+
+# env
+.env
+.env.*
+!.env.example

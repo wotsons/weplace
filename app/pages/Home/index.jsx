@@ -7,9 +7,9 @@ import SearchBar from "@/components/SearchBar";
 import LoadingScreen from "@/components/LoadingScreen";
 import PlaceList from "@/components/PlaceList";
 import PlaceModal from "@/components/PlaceModal";
-import { doc, getDoc } from "firebase/firestore";
 
-import { firestore } from '@/services/firebaseConfig';
+import { getPlaces as getPlacesData } from "@/services/api/placesService";
+import { getUser } from "@/services/firestore/firestoreService";
 
 const GENDER_MAP = {
   any: 'Qualquer',
@@ -30,12 +30,14 @@ const Home = () => {
     getPlaces();
   }, [isFocused]);
 
+  useEffect(() => {
+    setFilteredData(places);
+  }, [places]);
+
   const getPlaces = async () => {
     try {
-      const response = await fetch('http://192.168.0.125:3333/places');
-      const data = await response.json();
-      setPlaces(data);
-      setFilteredData(data);
+      const response = await getPlacesData();
+      setPlaces(response);
       console.log("Anúncios retornados com sucesso!");
     } catch (error) {
       console.error('Erro ao buscar os itens:', error);
@@ -44,10 +46,9 @@ const Home = () => {
 
   const fetchCreatorPhone = async (creatorId) => {
     try {
-      const userDocRef = doc(firestore, "usuarios", creatorId);
-      const docSnap = await getDoc(userDocRef);
-      if (docSnap.exists()) {
-        return docSnap.data().phone;
+      const userData = await getUser(creatorId);
+      if (userData && userData.phone) {
+        return userData.phone;
       } else {
         console.log("O documento do criador não existe.");
         return null;
@@ -70,7 +71,11 @@ const Home = () => {
   };
 
   const openWhatsApp = (phone) => {
-    const url = `https://wa.me/${phone}`;
+    const message = "Olá, tudo bem? Vi seu anúncio no WePlace e gostaria de saber mais sobre!";
+
+    const cleanedPhone = phone.replace(/\D/g, '');
+    console.log(`https://wa.me/55${cleanedPhone}?text=${encodeURIComponent(message)}`)
+    const url = `https://wa.me/55${cleanedPhone}?text=${encodeURIComponent(message)}`;
     Linking.openURL(url).catch(err => console.error('Erro ao abrir o WhatsApp', err));
   };
 

@@ -1,11 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-
-import { auth, firestore, storage } from '@/services/firebaseConfig';
-
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { auth } from '@/services/firebaseConfig';
 import { useAuthState } from 'react-firebase-hooks/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { onIdTokenChanged } from 'firebase/auth';
+
+import { loginUser, logoutUser, registerUser } from '@/services/auth/authService';
+import { getUser, setUser, updateUser } from '@/services/firestore/firestoreService';
+import { uploadImage } from '@/services/storage/storageService';
 
 const UserContext = createContext();
 
@@ -16,11 +16,25 @@ export const UserProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [isRegistering, setIsRegistering] = useState(false);
 
+  const hasLoggedOut = useRef(false);
+
   useEffect(() => {
     if (!isRegistering) {
       fetchUserData();
     }
   }, [user, isRegistering]);
+
+  // useEffect(() => {
+  //   const unsubscribe = onIdTokenChanged(auth, async (currentUser) => {
+  //     if (!currentUser && !hasLoggedOut.current) {
+  //       hasLoggedOut.current = true;
+  //       console.log("Token expirado. Deslogando...");
+  //       await logout();
+  //     }
+  //   });
+
+  //   return () => unsubscribe();
+  // }, []);
 
   const fetchUserData = async () => {
     if (!user) {
@@ -30,10 +44,9 @@ export const UserProvider = ({ children }) => {
 
     try {
       setUserLoading(true);
-      const userDocRef = doc(firestore, 'usuarios', user.uid);
-      const docSnap = await getDoc(userDocRef);
-      if (docSnap.exists()) {
-        setUserData(docSnap.data());
+      const userResponse = await getUser(user.uid);
+      if (userResponse) {
+        setUserData(userResponse);
       } else {
         console.log('O documento do usuário não existe.');
       }
@@ -44,10 +57,9 @@ export const UserProvider = ({ children }) => {
     }
   };
 
-  const editUserInfo = async ( name, phone ) => {
+  const editUserInfo = async (name, phone) => {
     try {
-      const userDocRef = doc(firestore, 'usuarios', user.uid);
-      await updateDoc(userDocRef, { name: name, phone: phone });
+      await updateUser({ name, phone }, user.uid);
       fetchUserData();
       console.log('Informações atualizadas com sucesso.');
     } catch (error) {
@@ -58,27 +70,27 @@ export const UserProvider = ({ children }) => {
   const register = async (name, email, password, image, phone, gender) => {
     setIsRegistering(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await registerUser(email, password);
+      const userId = userCredential.user.uid;
 
       let downloadURL = null;
 
       if (image) {
-        const storageRef = ref(storage, `profileImages/${userCredential.user.uid}`);
         const img = await fetch(image.uri);
         const bytes = await img.blob();
-        await uploadBytes(storageRef, bytes);
-
-        downloadURL = await getDownloadURL(storageRef);
+        downloadURL = await uploadImage(bytes, `profileImages/${userId}`);
       }
 
-      await setDoc(doc(firestore, "usuarios", userCredential.user.uid), {
-        name: name,
-        phone: phone,
-        gender: gender,
-        email: email,
-        profileImageUrl: downloadURL || '',
-      });
-
+      await setUser(
+        {
+          name,
+          phone,
+          gender,
+          email,
+          profileImageUrl: downloadURL || "",
+        },
+        userId
+      );
       console.log("Informações do usuário salvas com sucesso no Firestore");
     } catch (error) {
       console.error("Erro ao criar usuário: ", error);
@@ -91,7 +103,7 @@ export const UserProvider = ({ children }) => {
     try {
       setAuthError(null);
       setUserLoading(true);
-      await signInWithEmailAndPassword(auth, email, password);
+      await loginUser(email, password);
     } catch (error) {
       console.error('Erro ao fazer login:', error);
       setAuthError(error.message);
@@ -103,30 +115,31 @@ export const UserProvider = ({ children }) => {
   const logout = async () => {
     try {
       setUserLoading(true);
-      await signOut(auth);
+      await logoutUser();
       setUserData({});
     } catch (error) {
       console.error('Erro ao fazer logout:', error);
     } finally {
       setUserLoading(false);
+      hasLoggedOut.current = false;
     }
   };
 
   return (
     <UserContext.Provider
-    value={{
-      user,
-      userData,
-      loading: loading || userLoading || isRegistering,
-      authError,
-      register,
-      login,
-      logout,
-      refreshUserData: fetchUserData,
-      editUserInfo
-    }}
+      value={{
+        user,
+        userData,
+        loading: loading || userLoading || isRegistering,
+        authError,
+        register,
+        login,
+        logout,
+        refreshUserData: fetchUserData,
+        editUserInfo
+      }}
     >
-    {children}
+      {children}
     </UserContext.Provider>
   );
 };

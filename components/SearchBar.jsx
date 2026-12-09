@@ -15,6 +15,8 @@ const SearchBar = ({ data, setFilteredData }) => {
   const [genderPreference, setGenderPreference] = useState('any');
 
   useEffect(() => {
+    if(!data) return;
+
     const maxItemValue = Math.max(...data.map(item => item.value));
     setSliderMaxValue(maxItemValue);
     setMaxPrice(parseInt(maxItemValue));
@@ -65,11 +67,15 @@ const SearchBar = ({ data, setFilteredData }) => {
           source={require('@/assets/images/search-icon.png')}
           style={styles.image}
         />
+
         <TextInput
           style={styles.input}
           placeholder="Pesquisar por endereço ou cidade..."
           value={searchText}
-          onChangeText={text => setSearchText(text)}
+          onChangeText={text => {
+            setSearchText(text);
+            applyFilters();
+          }}
           onSubmitEditing={applyFilters}
         />
         <TouchableOpacity onPress={toggleAdvancedFilters} style={styles.advancedFilterButton}>
@@ -105,7 +111,7 @@ const SearchBar = ({ data, setFilteredData }) => {
           </View>
 
           <View style={styles.genderContainer}>
-            <Text style={styles.label}>Preferência de Gêneroaa</Text>
+            <Text style={styles.label}>Preferência de Gênero</Text>
 
             <View style={styles.pickerContainer}>
               <Picker

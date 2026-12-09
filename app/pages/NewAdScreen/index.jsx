@@ -1,18 +1,16 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Alert, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
-import axios from 'axios';
 
-import { storage } from "@/services/firebaseConfig";
 import { useUserContext } from "@/context/UserContext";
-
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 import { TextInputMask } from 'react-native-masked-text';
 import LoadingScreen from "@/components/LoadingScreen";
 import Header from "@/components/Header";
 
 import * as ImagePicker from 'expo-image-picker';
+import { uploadImage } from '@/services/storage/storageService';
+import { createPlace } from '@/services/api/placesService';
 
 const NewAdScreen = () => {
   const { user, userData, loading } = useUserContext();
@@ -60,12 +58,13 @@ const NewAdScreen = () => {
 
     if (image) {
       try {
-        const storageRef = ref(storage, `adImages/${user.uid}_${Date.now()}`);
         const img = await fetch(image.uri);
         const bytes = await img.blob();
-        await uploadBytes(storageRef, bytes);
 
-        imageDownloadURL = await getDownloadURL(storageRef);
+        imageDownloadURL = await uploadImage(
+          bytes,
+          `adImages/${user.uid}_${Date.now()}`
+        )
       } catch (error) {
         console.error('Erro ao fazer upload da imagem:', error);
         Alert.alert('Erro', 'Não foi possível fazer upload da imagem. Tente novamente mais tarde.');
@@ -89,11 +88,12 @@ const NewAdScreen = () => {
     };
 
     try {
-      await axios.post('http://192.168.0.125:3333/places', adData, {
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
+      createPlace(adData);
+      // await axios.post('http://192.168.0.125:3333/places', adData, {
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //   }
+      // });
 
       Alert.alert('Sucesso', 'Anúncio criado com sucesso!');
       clearFormFields();

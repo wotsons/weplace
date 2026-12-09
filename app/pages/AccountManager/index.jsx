@@ -1,10 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, Button, StyleSheet, Alert, ScrollView, Image, TouchableOpacity, TextInput } from 'react-native';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, firestore, storage } from '@/services/firebaseConfig';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { updatePassword } from 'firebase/auth';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Alert, ScrollView, Image, TouchableOpacity, TextInput } from 'react-native';
 
 import * as ImagePicker from 'expo-image-picker';
 
@@ -12,9 +7,12 @@ import LoadingScreen from '@/components/LoadingScreen';
 import Header from '@/components/Header';
 
 import { useUserContext } from "@/context/UserContext";
+import { updateUser } from '@/services/firestore/firestoreService';
+import { uploadImage } from '@/services/storage/storageService';
+import { updateUserPassword } from '@/services/auth/authService';
 
 const ProfileScreen = ({ navigation }) => {
-  const { user, userData, loading, refreshUserData, editUserInfo } = useUserContext();
+  const { user, userData, loading, refreshUserData, editUserInfo, logout } = useUserContext();
 
   const [imageLoading, setLoading] = useState('');
   const [name, setName] = useState(userData.name || '');
@@ -49,18 +47,18 @@ const ProfileScreen = ({ navigation }) => {
       }
 
       const profileImage = result.assets?.[0];
-      if (profileImage) {
 
-        const storageRef = ref(storage, `profileImages/${user.uid}`);
+      if (profileImage) {
         const img = await fetch(profileImage.uri);
         const bytes = await img.blob();
-        await uploadBytes(storageRef, bytes);
 
-        const downloadURL = await getDownloadURL(storageRef);
+        const downloadURL = await uploadImage(bytes, `profileImages/${user.uid}`)
 
-        await updateDoc(doc(firestore, 'usuarios', user.uid), {
-          profileImageUrl: downloadURL,
-        });
+        await updateUser({
+            profileImageUrl: downloadURL,
+          },
+          user.uid
+        );
 
         refreshUserData();
         Alert.alert('Sucesso', 'Imagem de perfil atualizada com sucesso!');
@@ -76,8 +74,7 @@ const ProfileScreen = ({ navigation }) => {
   };
 
   const handleLogout = () => {
-
-    auth.signOut()
+    logout()
       .then(() => {
         navigation.navigate('Start')
       })
@@ -113,7 +110,7 @@ const ProfileScreen = ({ navigation }) => {
         Alert.alert('Erro', 'A senha deve ter pelo menos 6 caracteres.');
         return;
       }
-      await updatePassword(user, newPassword);
+      await updateUserPassword(user, newPassword);
       setNewPassword('');
       setShowAccountInfo(false);
       Alert.alert('Sucesso', 'Senha atualizada com sucesso.');

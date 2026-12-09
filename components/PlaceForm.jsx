@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { View, TextInput, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, Image, Modal, ActivityIndicator } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import * as ImagePicker from 'expo-image-picker';
-import { storage } from '../services/firebaseConfig'; // ajuste o caminho conforme necessário
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+
+import { updatePlace } from '@/services/api/placesService';
+import { uploadImage } from '@/services/storage/storageService';
 
 const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
   const [address, setAddress] = useState(selectedPlace.address);
@@ -16,7 +17,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
   const [rooms, setRooms] = useState(String(selectedPlace.rooms));
   const [bathrooms, setBathrooms] = useState(String(selectedPlace.bathrooms));
   const [garage, setGarage] = useState(selectedPlace.garage);
-  const [imageUri, setImageUri] = useState(selectedPlace.image_url);
+  const [imageUri, setImageUri] = useState(selectedPlace.image_url); // imageUri nunca setado, precisa corrigir
   const [loading, setLoading] = useState(false);
 
   const pickImage = async () => {
@@ -33,7 +34,7 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
     });
 
     if (!result.canceled) {
-        setImage(result.assets[0]);
+      setImageUri(result.assets[0].uri);
     }
 };
 
@@ -44,12 +45,14 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
 
     if (imageUri !== selectedPlace.image_url) {
       try {
-        const storageRef = ref(storage, `adImages/${selectedPlace.id}_${Date.now()}`);
         const img = await fetch(imageUri);
         const bytes = await img.blob();
-        await uploadBytes(storageRef, bytes);
 
-        imageDownloadURL = await getDownloadURL(storageRef);
+        imageDownloadURL = await uploadImage(
+          bytes,
+          `adImages/${selectedPlace.id}_${Date.now()}`
+        )
+
       } catch (error) {
         console.error('Erro ao fazer upload da imagem:', error);
         Alert.alert('Erro', 'Não foi possível fazer upload da imagem. Tente novamente mais tarde.');
@@ -59,34 +62,25 @@ const PlaceForm = ({ closeModal, selectedPlace, setIsEditing, getPlaces }) => {
     }
 
     try {
-      const response = await fetch(`http://192.168.0.125:3333/places/${selectedPlace.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          address: address,
-          city: city,
-          state: state,
-          guests: Number(guests),
-          value: Number(value),
-          description: description,
-          gender_preference: genderPreference,
-          rooms: Number(rooms),
-          bathrooms: Number(bathrooms),
-          garage: garage,
-          image_url: imageDownloadURL
-        }),
-      });
+      updatePlace(selectedPlace.id, {
+        address: address,
+        city: city,
+        state: state,
+        guests: Number(guests),
+        value: Number(value),
+        description: description,
+        gender_preference: genderPreference,
+        rooms: Number(rooms),
+        bathrooms: Number(bathrooms),
+        garage: garage,
+        image_url: imageDownloadURL
+      })
 
-      if (response.ok) {
-        getPlaces();
-        setIsEditing(false);
-        closeModal();
-        Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');
-      } else {
-        console.error('Erro ao atualizar o anúncio');
-      }
+      getPlaces();
+      setIsEditing(false);
+      closeModal();
+      Alert.alert('Sucesso', 'Informações atualizadas com sucesso.');
+
     } catch (error) {
       console.error('Erro ao salvar as alterações:', error);
     } finally {
