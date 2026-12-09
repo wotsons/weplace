@@ -1,0 +1,17 @@
+# Banco MySQL para desenvolvimento local.
+# O init.sql é executado automaticamente na primeira inicialização do volume.
+services:
+  db:
+    image: mysql:8
+    container_name: weplace-db
+    environment:
+      MYSQL_ROOT_PASSWORD: weplace
+      MYSQL_DATABASE: weplacedb
+    ports:
+      - "3306:3306"
+    volumes:
+      - weplace-data:/var/lib/mysql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+volumes:
+  weplace-data:
