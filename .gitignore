@@ -64,3 +64,17 @@ frontend/.metro-health-check*
 # testing
 frontend/coverage
 node_modules
+
+
+# Windows/WSL
+*Zone.Identifier
+
+# env (em qualquer pasta)
+.env
+.env.*
+!.env.example
+
+# Expo
+.expo/
+dist/
+web-build/
