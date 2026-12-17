@@ -26,6 +26,10 @@ export const envSchema = z.object({
   CODE_HMAC_SECRET: z.string().min(32),
   CODE_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
   CODE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+  // Teto de códigos emitidos por conta e finalidade. Sem isso, pedir um código novo
+  // zeraria o limite de tentativas (e permitiria lotar a caixa de e-mail da vítima).
+  CODE_MAX_PER_HOUR: z.coerce.number().int().min(1).default(3),
+  CODE_MAX_PER_DAY: z.coerce.number().int().min(1).default(10),
 
   // Bloqueio por conta após falhas seguidas de login.
   LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).default(10),

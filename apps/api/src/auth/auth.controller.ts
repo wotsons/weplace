@@ -27,6 +27,9 @@ import { AuthService, CODE_SENT_MESSAGE } from './auth.service';
 
 export const REFRESH_COOKIE = 'wp_rt';
 
+// Na web o refresh vem só no cookie, e o navegador manda a requisição sem corpo.
+const optionalRefreshBody = refreshSchema.optional();
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -75,24 +78,24 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(200)
   async refresh(
-    @Body(new ZodValidationPipe(refreshSchema)) body: RefreshInput,
+    @Body(new ZodValidationPipe(optionalRefreshBody)) body: RefreshInput | undefined,
     @Req() req: FastifyRequest,
     @ReqMeta() meta: RequestMeta,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const token = body.refreshToken ?? req.cookies[REFRESH_COOKIE];
+    const token = body?.refreshToken ?? req.cookies[REFRESH_COOKIE];
     return this.deliver(await this.auth.refresh(token, meta), meta, reply);
   }
 
   @Post('logout')
   @HttpCode(204)
   async logout(
-    @Body(new ZodValidationPipe(refreshSchema)) body: RefreshInput,
+    @Body(new ZodValidationPipe(optionalRefreshBody)) body: RefreshInput | undefined,
     @Req() req: FastifyRequest,
     @ReqMeta() meta: RequestMeta,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    await this.auth.logout(body.refreshToken ?? req.cookies[REFRESH_COOKIE], meta);
+    await this.auth.logout(body?.refreshToken ?? req.cookies[REFRESH_COOKIE], meta);
     reply.clearCookie(REFRESH_COOKIE, { path: '/auth' });
   }
 

@@ -19,6 +19,7 @@ reuso de um refresh já trocado ──► família inteira revogada + evento de 
 | Tamanho | 12 a 128 caracteres, sem regras de composição | `auth.e2e-spec.ts` (validação) |
 | Senhas vazadas | Have I Been Pwned por k-anonymity: só 5 caracteres do SHA-1 saem do servidor; falha aberta se o serviço cair | — |
 | Troca encerra sessões | Redefinir a senha revoga todos os refresh tokens | `redefinição de senha` |
+| Senha vazada na redefinição | Checada antes de consumir o código, que continua válido para outra tentativa | `recusa sem gastar o código` |
 
 ## Tokens e sessão
 
@@ -40,6 +41,7 @@ reuso de um refresh já trocado ──► família inteira revogada + evento de 
 | Armazenamento | HMAC-SHA256 com segredo do servidor (6 dígitos são fáceis de quebrar offline sem segredo) | — |
 | Validade e uso único | 10 min; consumido de forma atômica; emitir outro invalida os anteriores | — |
 | Força bruta | Máximo de 5 tentativas, contadas no banco antes da comparação | `limite de tentativas` |
+| Reemissão | Teto de 3 códigos por hora e 10 por dia por conta: pedir outro código não zera as tentativas nem permite lotar a caixa de e-mail | `limita quantos códigos` |
 | Comparação | Tempo constante (`timingSafeEqual`) | `crypto.util.spec.ts` |
 | Tomada de conta antes do cadastro | Confirmar exige código **e** senha; um cadastro feito por terceiros com o e-mail de outra pessoa nunca vira conta acessível a eles | `exige a senha junto com o código` |
 
@@ -48,8 +50,8 @@ reuso de um refresh já trocado ──► família inteira revogada + evento de 
 | Controle | Como | Teste |
 |---|---|---|
 | Enumeração | Cadastro e "esqueci a senha" respondem igual; login tem mensagem única | `sem enumeração`, `mensagem genérica` |
-| Tempo de resposta | O login roda o argon2 mesmo sem conta (hash fictício) | — |
-| Bloqueio por conta | 10 falhas em 15 min bloqueiam o login temporariamente | `bloqueia a conta` |
+| Tempo de resposta | O login roda o argon2 mesmo sem conta (hash fictício); o cadastro consulta o HIBP e calcula o argon2 antes de procurar a conta | `recusa no cadastro, exista a conta ou não` |
+| Bloqueio por conta | 10 falhas em 15 min bloqueiam o login temporariamente. Durante o bloqueio a resposta é idêntica à de senha errada (um 429 revelaria a conta), e redefinir a senha libera na hora | `bloqueia a conta sem revelar` |
 | Limite por IP | `@nestjs/throttler` mais rígido nas rotas `/auth` | — |
 | IP real | `trustProxy` desligado por padrão, para não aceitar `X-Forwarded-For` forjado | — |
 
@@ -64,6 +66,8 @@ reuso de um refresh já trocado ──► família inteira revogada + evento de 
 
 ## Pendências conhecidas
 
+- O "esqueci a senha" ainda grava o código e envia o e-mail dentro da requisição quando a conta existe: a diferença de tempo é pequena (alguns ms de banco), mas o provedor de e-mail real precisa entrar por fila (BullMQ) para não ampliá-la.
+- Access tokens já emitidos continuam válidos por até 15 min depois de redefinir a senha, sair de todas as sessões ou excluir a conta.
 - Provedor de e-mail real (hoje o e-mail vai para o log em desenvolvimento e é descartado em produção).
 - Limite por IP em memória: com várias instâncias, mover para Redis.
 - Login social (Google e Apple via OpenID Connect com PKCE) e verificação por telefone.

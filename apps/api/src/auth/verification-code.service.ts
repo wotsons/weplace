@@ -20,9 +20,18 @@ export class VerificationCodeService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  async issue(userId: string, purpose: VerificationPurpose): Promise<string> {
-    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+  /** Devolve `null` quando a conta atingiu o teto de códigos (o chamador não envia e-mail). */
+  async issue(userId: string, purpose: VerificationPurpose): Promise<string | null> {
     const now = new Date();
+    const [lastHour, lastDay] = await Promise.all([
+      this.countIssuedSince(userId, purpose, new Date(now.getTime() - 60 * 60_000)),
+      this.countIssuedSince(userId, purpose, new Date(now.getTime() - 24 * 60 * 60_000)),
+    ]);
+    if (lastHour >= this.env.CODE_MAX_PER_HOUR || lastDay >= this.env.CODE_MAX_PER_DAY) {
+      return null;
+    }
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
 
     await this.prisma.$transaction([
       this.prisma.verificationCode.updateMany({
@@ -63,6 +72,10 @@ export class VerificationCodeService {
       data: { consumedAt: new Date() },
     });
     return consumed.count === 1;
+  }
+
+  private countIssuedSince(userId: string, purpose: VerificationPurpose, since: Date): Promise<number> {
+    return this.prisma.verificationCode.count({ where: { userId, purpose, createdAt: { gte: since } } });
   }
 
   private hash(userId: string, purpose: VerificationPurpose, code: string): string {

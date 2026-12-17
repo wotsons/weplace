@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { FETCH } from '../src/auth/password.service';
 import type { Mailer, MailMessage } from '../src/mail/mailer';
 import { MAILER } from '../src/mail/mailer';
 
@@ -28,14 +29,16 @@ export interface TestApp {
   mailer: InMemoryMailer;
 }
 
-export async function createTestApp(envOverrides: Record<string, string> = {}): Promise<TestApp> {
+export async function createTestApp(
+  envOverrides: Record<string, string> = {},
+  options: { fetch?: typeof fetch } = {},
+): Promise<TestApp> {
   Object.assign(process.env, inject('env'), envOverrides);
 
   const mailer = new InMemoryMailer();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(MAILER)
-    .useValue(mailer)
-    .compile();
+  let builder = Test.createTestingModule({ imports: [AppModule] }).overrideProvider(MAILER).useValue(mailer);
+  if (options.fetch) builder = builder.overrideProvider(FETCH).useValue(options.fetch);
+  const moduleRef = await builder.compile();
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
   await configureApp(app);

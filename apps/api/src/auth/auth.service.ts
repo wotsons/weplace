@@ -1,7 +1,5 @@
 import {
   ForbiddenException,
-  HttpException,
-  HttpStatus,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -54,13 +52,16 @@ export class AuthService {
    * A conta nasce sem e-mail confirmado; a sessão só abre em `verifyEmail`.
    */
   async register(input: RegisterInput, meta: RequestMeta): Promise<void> {
+    // O trabalho caro (consulta ao HIBP e argon2) roda em todos os caminhos, antes de
+    // saber se a conta existe: senão o tempo de resposta denunciaria quem tem cadastro.
+    await this.assertPasswordNotBreached(input.password);
+    const passwordHash = await this.passwords.hash(input.password);
+
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing?.emailVerifiedAt) {
       await this.mailer.send(alreadyRegisteredEmail(existing.email));
       return;
     }
-
-    await this.assertPasswordNotBreached(input.password);
 
     if (existing) {
       // Conta ainda não confirmada: o cadastro mais recente define a senha pendente.
@@ -68,18 +69,14 @@ export class AuthService {
       // com o e-mail de outra pessoa nunca vira uma conta acessível a eles.
       await this.prisma.user.update({
         where: { id: existing.id },
-        data: { name: input.name, passwordHash: await this.passwords.hash(input.password) },
+        data: { name: input.name, passwordHash },
       });
       await this.sendVerificationCode(existing.id, existing.email);
       return;
     }
 
     const user = await this.prisma.user.create({
-      data: {
-        name: input.name,
-        email: input.email,
-        passwordHash: await this.passwords.hash(input.password),
-      },
+      data: { name: input.name, email: input.email, passwordHash },
     });
     await this.audit.record(AuthEventType.REGISTER, user.id, meta);
     await this.sendVerificationCode(user.id, user.email);
@@ -108,15 +105,16 @@ export class AuthService {
   async login(input: LoginInput, meta: RequestMeta): Promise<AuthTokens> {
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
 
-    if (user && (await this.isLocked(user.id))) {
-      throw new HttpException(
-        'Muitas tentativas. Tente novamente mais tarde.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
     // Sempre roda o argon2, com ou sem usuário: o tempo de resposta não denuncia a conta.
     const valid = await this.passwords.verify(user?.passwordHash ?? null, input.password);
+
+    // Conta bloqueada responde igual a senha errada (um 429 só para contas reais
+    // revelaria quem tem cadastro). A falha não é registrada, para o bloqueio não se
+    // prolongar sozinho; redefinir a senha libera na hora.
+    if (user && (await this.isLocked(user.id))) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+
     if (!user || !valid) {
       await this.audit.record(AuthEventType.LOGIN_FAILURE, user?.id ?? null, meta);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
@@ -213,18 +211,21 @@ export class AuthService {
     if (!user || !user.emailVerifiedAt) return;
 
     const code = await this.codes.issue(user.id, VerificationPurpose.PASSWORD_RESET);
+    if (!code) return;
     await this.mailer.send(passwordResetEmail(user.email, code, this.env.CODE_TTL_MINUTES));
     await this.audit.record(AuthEventType.PASSWORD_RESET_REQUESTED, user.id, meta);
   }
 
   async resetPassword(input: ResetPasswordInput, meta: RequestMeta): Promise<void> {
+    // Antes de gastar o código: com senha vazada, a pessoa tenta outra com o mesmo código.
+    await this.assertPasswordNotBreached(input.newPassword);
+
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (!user) throw new UnauthorizedException(INVALID_CODE);
 
     const ok = await this.codes.consume(user.id, VerificationPurpose.PASSWORD_RESET, input.code);
     if (!ok) throw new UnauthorizedException(INVALID_CODE);
 
-    await this.assertPasswordNotBreached(input.newPassword);
     await this.prisma.user.update({
       where: { id: user.id },
       data: { passwordHash: await this.passwords.hash(input.newPassword) },
@@ -278,11 +279,14 @@ export class AuthService {
     });
   }
 
-  /** Bloqueio temporário após N falhas desde o último login bem-sucedido. */
+  /**
+   * Bloqueio temporário após N falhas desde o último login bem-sucedido ou
+   * redefinição de senha (quem prova ser o dono do e-mail sai do bloqueio na hora).
+   */
   private async isLocked(userId: string): Promise<boolean> {
     const windowStart = new Date(Date.now() - this.env.LOGIN_LOCK_MINUTES * 60_000);
     const lastSuccess = await this.prisma.authEvent.findFirst({
-      where: { userId, type: AuthEventType.LOGIN_SUCCESS },
+      where: { userId, type: { in: [AuthEventType.LOGIN_SUCCESS, AuthEventType.PASSWORD_RESET] } },
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true },
     });
@@ -297,6 +301,7 @@ export class AuthService {
 
   private async sendVerificationCode(userId: string, email: string): Promise<void> {
     const code = await this.codes.issue(userId, VerificationPurpose.EMAIL_VERIFICATION);
+    if (!code) return;
     await this.mailer.send(verificationEmail(email, code, this.env.CODE_TTL_MINUTES));
   }
 
