@@ -1,0 +1,9 @@
+packages:
+  - apps/api
+  - packages/*
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - '@swc/core'
+  - argon2
+  - prisma

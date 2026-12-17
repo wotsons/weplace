@@ -1,118 +1,139 @@
 # WePlace
 
-Aplicativo de **moradia compartilhada**: usuários cadastram anúncios de imóveis (quartos, vagas, preço, preferência de gênero) e outros usuários buscam e filtram as ofertas. Projeto de TCC, construído como aplicação fullstack com app mobile/web e API própria.
+[![CI](https://github.com/wotsons/weplace/actions/workflows/ci.yml/badge.svg)](https://github.com/wotsons/weplace/actions/workflows/ci.yml)
 
-<!-- Adicione screenshots ou um GIF do app em docs/ e referencie aqui. -->
+Plataforma para **encontrar com quem dividir moradia**: pessoas que procuram colegas de apartamento e anúncios de vagas em imóveis que já existem. O foco é estudantes e quem está mudando de cidade.
 
-## Funcionalidades
+Começou como TCC (a versão original, com Express, MySQL e Firebase, está na tag [`v1.0.0`](https://github.com/wotsons/weplace/releases/tag/v1.0.0)). Agora está sendo reconstruída como produto, em fases.
 
-- **Autenticação** com e-mail e senha (Firebase Auth), com sessão persistida no dispositivo
-- **Perfil do usuário**: editar nome e telefone, trocar senha, sair
-- **Anúncios**: criar, listar e editar imóveis, com upload de foto (a API também expõe a exclusão)
-- **Busca e filtros**: texto (endereço ou cidade), preço máximo, preferência de gênero, quartos, banheiros e garagem
-- **Validação de entrada** na API, com respostas `400`/`404` consistentes
+## Status: Fase 0 (fundação)
+
+| Pronto | Em seguida |
+|---|---|
+| Monorepo com pnpm e Turborepo | **Fase 1:** app Expo na API nova e web em Next.js (SSR para os anúncios) |
+| API NestJS + Fastify com PostgreSQL/PostGIS | **Fase 2:** confiança (verificação de identidade e de anúncio, denúncias) |
+| Autenticação própria completa | **Fase 3:** grupos e "Modo Casa" (combinados, contas e tarefas da casa) |
+| Anúncios com busca por raio (geográfica) | |
+| Testes e2e com Postgres real e CI | |
+
+## Destaques técnicos
+
+**Autenticação própria**, sem serviço terceirizado, seguindo o OWASP ASVS. Detalhes em [docs/security/autenticacao.md](docs/security/autenticacao.md).
+
+- Senhas com **argon2id** (parâmetros da OWASP) e checagem de **senhas vazadas** via Have I Been Pwned por k-anonymity (a senha nunca sai do servidor).
+- **Access token JWT de 15 min** assinado com **Ed25519**, com `kid` e chave pública em `/.well-known/jwks.json`.
+- **Refresh token opaco com rotação** a cada uso e **detecção de reuso**: um token antigo que reaparece derruba a sessão inteira.
+- Web recebe o refresh token só em **cookie httpOnly, SameSite=Strict**; o mobile o recebe no corpo e guarda no armazenamento seguro do aparelho.
+- **Sem enumeração de contas**: cadastro, login e "esqueci a senha" respondem igual, e o login leva o mesmo tempo com ou sem conta.
+- Códigos de 6 dígitos com **HMAC**, validade curta, uso único e limite de tentativas garantido no banco (inclusive sob concorrência).
+- **Bloqueio temporário** após falhas seguidas, **limite por IP**, **trilha de auditoria**, troca de senha que **encerra todas as sessões** e **exclusão de conta** (LGPD).
+
+**Busca geográfica com PostGIS**: coluna `geography(Point)` com índice GiST, raio com `ST_DWithin` e ordenação por distância real.
+
+**Validação compartilhada**: os esquemas zod de `packages/shared` validam a API e vão validar os formulários dos apps, com uma regra só.
 
 ## Stack
 
 | Camada | Tecnologias |
 |---|---|
-| App (`frontend/`) | React Native 0.88, React 19, Expo SDK 58, Expo Router, React Navigation 7, TypeScript/JavaScript, React Native Paper, Axios |
-| Serviços de nuvem | Firebase Authentication, Firestore (dados do usuário), Firebase Storage (imagens) |
-| API (`backend/`) | Node.js, Express, mysql2 |
-| Banco | MySQL 8 |
+| API (`apps/api`) | NestJS 12 + Fastify, TypeScript, Prisma 7 (driver `pg`), zod, jose, argon2, pino |
+| Banco | PostgreSQL 17 + PostGIS 3.5 |
+| Contratos (`packages/shared`) | Esquemas zod e tipos usados pela API e pelos apps |
+| Testes | Vitest, Testcontainers (Postgres real em contêiner) |
+| Mobile (`apps/mobile`) | Expo SDK 58, React Native 0.88. Ainda é o app da v1; migra para a API nova na Fase 1 |
+| Infra | Docker Compose, GitHub Actions, Turborepo |
 
-## Arquitetura
-
-```
-┌──────────────┐   HTTP (REST)   ┌──────────────┐        ┌─────────┐
-│  App Expo    │ ──────────────► │ API Express  │ ─────► │  MySQL  │
-│ (mobile/web) │                 │  /places     │        │ places  │
-└──────┬───────┘                 └──────────────┘        └─────────┘
-       │ SDK
-       ▼
-┌────────────────────────────────────────┐
-│ Firebase: Auth · Firestore · Storage   │
-└────────────────────────────────────────┘
-```
-
-- Os **anúncios** ficam no MySQL e são acessados pela API REST.
-- Os **dados do usuário** ficam no Firestore e as **imagens** no Storage; o app conversa direto com o Firebase.
-- A API segue o padrão **MVC** em camadas: `routes` → `middlewares` (validação) → `controllers` → `models`.
-
-### API
-
-| Método | Rota | Descrição |
-|---|---|---|
-| GET | `/health` | Verifica se a API está no ar |
-| GET | `/places` | Lista os anúncios |
-| POST | `/places` | Cria um anúncio (`201`) |
-| PUT | `/places/:id` | Atualiza um anúncio (`404` se não existir) |
-| DELETE | `/places/:id` | Remove um anúncio (`404` se não existir) |
+As decisões de arquitetura estão registradas em [docs/adr](docs/adr).
 
 ## Como rodar
 
-Pré-requisitos: Node.js 18+, Docker (ou um MySQL 8 local) e um projeto no [Firebase](https://console.firebase.google.com) com Auth (e-mail/senha), Firestore e Storage habilitados.
-
-### 1. Banco de dados
+Pré-requisitos: Node.js 26 (veja `.nvmrc`), pnpm 10 (`corepack enable`) e Docker.
 
 ```bash
-docker compose up -d
+pnpm install
 ```
-
-Isso sobe o MySQL e executa `backend/init.sql` (schema e dados de exemplo). Sem Docker, rode esse arquivo no seu MySQL.
-
-### 2. Backend
 
 ```bash
-cd backend
-cp .env.example .env
-npm install
-npm run dev
+pnpm db:up
 ```
-
-A API sobe em `http://localhost:3333`.
-
-> O `.env.example` já traz `MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL=true`, necessário para falar com o MySQL 8 do Docker sem TLS (o `mysql2` 3.x bloqueia isso por padrão). **Em produção use `MYSQL_SSL=true`** e remova essa opção.
-
-### 3. Frontend
 
 ```bash
-cd frontend
-cp .env.example .env   # preencha com as chaves do seu projeto Firebase
-npm install
-npx expo start
+cp apps/api/.env.example apps/api/.env
 ```
 
-Em um celular físico, defina `EXPO_PUBLIC_API_URL` com o IP da sua máquina na rede local (por exemplo `http://192.168.0.10:3333`). Use `w` no terminal do Expo para abrir a versão web.
+```bash
+pnpm --filter @weplace/api keys:generate
+```
+
+Cole as três linhas geradas no `apps/api/.env`. Depois aplique as migrações e suba a API:
+
+```bash
+pnpm --filter @weplace/api db:deploy
+```
+
+```bash
+pnpm dev
+```
+
+A API sobe em `http://localhost:3000` e a documentação interativa (Swagger) em `http://localhost:3000/docs`. Em desenvolvimento, os e-mails (com os códigos de confirmação) aparecem no log da API.
+
+> No WSL, use `127.0.0.1` no lugar de `localhost` na `DATABASE_URL`.
+
+### Testes
+
+```bash
+pnpm test
+```
+
+```bash
+pnpm test:e2e
+```
+
+Os testes e2e sobem um PostgreSQL + PostGIS descartável no Docker, aplicam as migrações reais e testam a API de ponta a ponta: cadastro, confirmação, login, rotação e reuso de refresh token, redefinição de senha, exclusão de conta e anúncios com busca por raio.
+
+## API
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/auth/register` | Cadastro (a conta nasce sem e-mail confirmado) |
+| POST | `/auth/email/verify` | Confirma o e-mail com código + senha e abre a sessão |
+| POST | `/auth/email/resend` | Reenvia o código |
+| POST | `/auth/login` | Login |
+| POST | `/auth/refresh` | Troca o refresh token (rotação) |
+| POST | `/auth/logout` | Encerra a sessão atual |
+| POST | `/auth/logout-all` | Encerra todas as sessões |
+| GET | `/auth/sessions` | Lista as sessões ativas |
+| POST | `/auth/password/forgot` | Envia código de redefinição |
+| POST | `/auth/password/reset` | Redefine a senha e encerra as sessões |
+| GET | `/me` | Dados do usuário logado |
+| DELETE | `/me` | Exclui a conta (pede a senha) |
+| POST | `/listings` | Cria um anúncio (logado) |
+| GET | `/listings` | Lista com filtros: `city`, `maxPriceCents`, `lat` + `lng` + `radiusKm`, paginação |
+| GET | `/listings/:id` | Detalhe do anúncio |
+| GET | `/.well-known/jwks.json` | Chave pública dos access tokens |
+| GET | `/health` | Saúde da API e do banco |
 
 ## Estrutura
 
 ```
 .
-├── backend/
-│   ├── init.sql              # schema e dados de exemplo
-│   └── src/
-│       ├── routes/           # definição das rotas
-│       ├── middlewares/      # validação de entrada
-│       ├── controllers/      # camada HTTP
-│       ├── models/           # acesso ao MySQL
-│       └── config/           # conexão com o banco
-├── frontend/
-│   ├── app/                  # rotas do Expo Router
-│   ├── screens/              # telas (Start, Home, NewAdScreen, AccountManager)
-│   ├── navigation/           # navegação por abas
-│   ├── components/           # componentes reutilizáveis
-│   ├── context/              # UserContext (estado de autenticação)
-│   └── services/             # api, auth, firestore e storage
-└── docker-compose.yml
+├── apps/
+│   ├── api/                 # API NestJS
+│   │   ├── prisma/          # schema e migrações (SQL versionado)
+│   │   ├── src/
+│   │   │   ├── auth/        # autenticação própria
+│   │   │   ├── listings/    # anúncios + PostGIS
+│   │   │   ├── users/       # /me
+│   │   │   └── config/      # variáveis de ambiente validadas com zod
+│   │   └── test/            # testes e2e (Testcontainers)
+│   └── mobile/              # app Expo (v1, migra na Fase 1)
+├── packages/
+│   └── shared/              # esquemas zod e tipos compartilhados
+├── docs/
+│   ├── adr/                 # decisões de arquitetura
+│   └── security/            # checklist de autenticação
+└── backend/                 # API da v1 (Express + MySQL), mantida como referência
 ```
-
-## Limitações conhecidas e próximos passos
-
-- A API **ainda não autentica** as requisições: qualquer cliente pode editar ou apagar qualquer anúncio. O próximo passo é verificar o ID token do Firebase na API (`firebase-admin`) e checar se o `id_user` do anúncio pertence ao usuário autenticado.
-- A listagem (`GET /places`) retorna todos os registros; falta paginação e filtros no servidor (hoje a filtragem é feita no app).
-- Não há testes automatizados.
-- Falta publicar o deploy (API e versão web).
 
 ## Autor
 
