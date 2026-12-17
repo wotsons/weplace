@@ -1,17 +1,22 @@
-# Banco MySQL para desenvolvimento local.
-# O init.sql é executado automaticamente na primeira inicialização do volume.
+# Serviços de desenvolvimento local.
+# Postgres com PostGIS (busca geográfica) na porta 5433 do host.
 services:
   db:
-    image: mysql:8
+    image: postgis/postgis:17-3.5
     container_name: weplace-db
     environment:
-      MYSQL_ROOT_PASSWORD: weplace
-      MYSQL_DATABASE: weplacedb
+      POSTGRES_USER: weplace
+      POSTGRES_PASSWORD: weplace
+      POSTGRES_DB: weplace
     ports:
-      - "3306:3306"
+      - "5433:5432"
     volumes:
-      - weplace-data:/var/lib/mysql
-      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - weplace-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weplace -d weplace"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
 volumes:
-  weplace-data:
+  weplace-pg:

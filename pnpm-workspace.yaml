@@ -1,0 +1,12 @@
+# O app mobile (apps/mobile) ainda usa npm e entra no workspace na Fase 1,
+# quando migrar para a nova API.
+packages:
+  - apps/api
+  - packages/*
+
+# Só estes pacotes podem rodar scripts de instalação (binários nativos/engines).
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - '@swc/core'
+  - argon2
+  - prisma
