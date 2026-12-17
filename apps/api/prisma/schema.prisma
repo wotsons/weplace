@@ -2,7 +2,6 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
-  // Imports sem extensão: o código compilado (CommonJS) resolve os .js normalmente.
   importFileExtension = ""
 }
 
@@ -13,7 +12,6 @@ datasource db {
 model User {
   id              String    @id @default(uuid()) @db.Uuid
   name            String
-  // Guardado já normalizado (trim + minúsculas) pela validação.
   email           String    @unique
   passwordHash    String?   @map("password_hash")
   emailVerifiedAt DateTime? @map("email_verified_at")
@@ -28,9 +26,6 @@ model User {
   @@map("users")
 }
 
-// Refresh tokens opacos, guardados só como hash (SHA-256).
-// Cada login cria uma família; cada uso rotaciona o token dentro dela.
-// Se um token já rotacionado for reapresentado, a família inteira é revogada.
 model RefreshToken {
   id           String    @id @default(uuid()) @db.Uuid
   userId       String    @map("user_id") @db.Uuid
@@ -57,7 +52,6 @@ enum VerificationPurpose {
   @@map("verification_purpose")
 }
 
-// Códigos de 6 dígitos: guardados como hash, uso único, com expiração e limite de tentativas.
 model VerificationCode {
   id         String              @id @default(uuid()) @db.Uuid
   userId     String              @map("user_id") @db.Uuid
@@ -89,7 +83,6 @@ enum AuthEventType {
   @@map("auth_event_type")
 }
 
-// Trilha de auditoria. Nunca guarda senha, token ou código.
 model AuthEvent {
   id        String        @id @default(uuid()) @db.Uuid
   userId    String?       @map("user_id") @db.Uuid
@@ -114,7 +107,6 @@ model Listing {
   state         String   @db.Char(2)
   priceCents    Int      @map("price_cents")
   availableFrom DateTime @map("available_from") @db.Date
-  // Ponto geográfico (WGS 84). Lido e escrito via SQL (PostGIS), índice GiST na migração.
   location      Unsupported("geography(Point, 4326)")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")

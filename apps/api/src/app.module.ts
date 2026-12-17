@@ -20,7 +20,6 @@ import { UsersModule } from './users/users.module';
       useFactory: (env: Env) => ({
         pinoHttp: {
           level: env.NODE_ENV === 'test' ? 'silent' : 'info',
-          // Credenciais nunca vão para o log.
           redact: [
             'req.headers.authorization',
             'req.headers.cookie',
@@ -36,7 +35,6 @@ import { UsersModule } from './users/users.module';
         throttlers: [
           { name: 'default', ttl: 60_000, limit: 120 },
           {
-            // Limite mais rígido por IP nas rotas de autenticação.
             name: 'auth',
             ttl: 60_000,
             limit: env.AUTH_RATE_LIMIT_PER_MINUTE,

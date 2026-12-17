@@ -14,7 +14,6 @@ export const createListingSchema = z.object({
   address: z.string().trim().min(3).max(200),
   city: z.string().trim().min(2).max(100),
   state: z.enum(BR_STATES),
-  // Valor total mensal (aluguel + contas), em centavos, para evitar ponto flutuante.
   priceCents: z.number().int().positive().max(10_000_000),
   availableFrom: z.iso.date(),
   latitude,

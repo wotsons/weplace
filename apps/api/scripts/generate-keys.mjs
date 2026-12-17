@@ -1,5 +1,3 @@
-// Gera um par de chaves Ed25519 para assinar os access tokens e o segredo do HMAC dos códigos.
-// Imprime as linhas prontas para colar no .env (PEM em base64, uma linha cada).
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519', {

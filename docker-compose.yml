@@ -1,5 +1,3 @@
-# Serviços de desenvolvimento local.
-# Postgres com PostGIS (busca geográfica) na porta 5433 do host.
 services:
   db:
     image: postgis/postgis:17-3.5

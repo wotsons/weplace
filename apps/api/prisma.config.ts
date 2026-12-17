@@ -1,11 +1,7 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'prisma/config';
 
-// O Prisma 7 não carrega o .env sozinho. Em CI as variáveis já vêm do ambiente.
-try {
-  process.loadEnvFile('.env');
-} catch {
-  // sem .env: usa o ambiente atual
-}
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',

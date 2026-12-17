@@ -5,7 +5,6 @@ import { createTestApp, InMemoryMailer, STRONG_PASSWORD, uniqueEmail } from './h
 
 const LEAKED = 'senha-que-vazou-em-2019';
 
-/** Imita a API de faixas do Have I Been Pwned: só a senha LEAKED aparece como vazada. */
 const fakePwnedApi = ((url: string | URL) => {
   const sha1 = createHash('sha1').update(LEAKED).digest('hex').toUpperCase();
   const body = String(url).endsWith(sha1.slice(0, 5)) ? `${sha1.slice(5)}:42\r\nABC:0` : 'ABC:0';

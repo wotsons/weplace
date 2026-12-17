@@ -16,11 +16,6 @@ import { randomToken, sha256 } from './crypto.util';
 
 const ALG = 'EdDSA';
 
-/**
- * Access token: JWT curto (15 min) assinado com Ed25519. O `kid` permite trocar
- * a chave publicando a nova em /.well-known/jwks.json antes de aposentar a antiga.
- * Refresh token: valor opaco aleatório; o banco guarda só o SHA-256.
- */
 @Injectable()
 export class TokenService implements OnModuleInit {
   private privateKey!: CryptoKey;
@@ -54,7 +49,6 @@ export class TokenService implements OnModuleInit {
       .sign(this.privateKey);
   }
 
-  /** Lança erro se a assinatura, o emissor, a audiência ou a validade não conferirem. */
   async verifyAccessToken(token: string): Promise<{ userId: string }> {
     const { payload } = await jwtVerify(token, this.publicKey, {
       issuer: this.env.JWT_ISSUER,

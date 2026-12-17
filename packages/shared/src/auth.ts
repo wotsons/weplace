@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// Comprimento em vez de regras de composição (NIST SP 800-63B).
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
 
@@ -21,15 +20,11 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-// Mobile envia o refresh token no corpo; a web usa cookie httpOnly.
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20).max(512).optional(),
 });
 export type RefreshInput = z.infer<typeof refreshSchema>;
 
-// O cadastro não abre sessão: ela só é criada quando o e-mail é confirmado.
-// A senha é exigida junto com o código para impedir a "tomada de conta antes do cadastro":
-// só confirma quem recebeu o código E definiu a senha pendente.
 export const verifyEmailSchema = z.object({
   email,
   code,
@@ -55,8 +50,6 @@ export const resetPasswordSchema = z.object({
 });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
-// Na web (cabeçalho `X-Client-Type: web`) o refresh token vai só em cookie httpOnly
-// e não aparece no corpo da resposta.
 export interface AuthTokens {
   accessToken: string;
   accessTokenExpiresIn: number;

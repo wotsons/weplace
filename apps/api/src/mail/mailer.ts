@@ -14,10 +14,6 @@ export interface Mailer {
   send(message: MailMessage): Promise<void>;
 }
 
-/**
- * Provedor de desenvolvimento: escreve o e-mail no log.
- * Em produção não registra o conteúdo (que contém códigos) e avisa que falta um provedor real.
- */
 @Injectable()
 export class ConsoleMailer implements Mailer {
   private readonly logger = new Logger('Mailer');

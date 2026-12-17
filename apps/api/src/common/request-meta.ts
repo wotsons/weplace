@@ -7,7 +7,6 @@ export interface RequestMeta {
   isWebClient: boolean;
 }
 
-// Dados da requisição usados na auditoria e na escolha cookie x corpo do refresh token.
 export const ReqMeta = createParamDecorator((_: unknown, ctx: ExecutionContext): RequestMeta => {
   const req = ctx.switchToHttp().getRequest<FastifyRequest>();
   const ua = req.headers['user-agent'];

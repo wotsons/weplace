@@ -20,8 +20,6 @@ interface ListingRow {
   created_at: Date;
 }
 
-// A coluna `location` é geography (PostGIS), por isso leitura e escrita usam SQL.
-// Tudo passa por parâmetros ($1, $2...) via tagged template; nada é concatenado.
 const SELECT_LISTING = Prisma.sql`
   SELECT l.id, l.title, l.description, l.address, l.city, l.state, l.price_cents,
          l.available_from, l.created_at,
@@ -58,7 +56,6 @@ export class ListingsService {
     return toListing(row);
   }
 
-  /** Filtros por cidade e preço; com lat/lng, busca por raio e ordena pela distância. */
   async list(query: ListListingsQuery): Promise<Paginated<Listing>> {
     const conditions: Prisma.Sql[] = [];
     if (query.city) conditions.push(Prisma.sql`lower(l.city) = lower(${query.city})`);

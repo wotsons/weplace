@@ -33,7 +33,6 @@ export class UsersController {
     };
   }
 
-  /** Exclusão de conta (LGPD e lojas de apps). Pede a senha de novo. */
   @Delete()
   @HttpCode(204)
   async deleteAccount(
@@ -46,7 +45,6 @@ export class UsersController {
     if (!(await this.passwords.verify(user.passwordHash, body.password))) {
       throw new UnauthorizedException('Senha incorreta');
     }
-    // O evento fica, sem vínculo com a pessoa (user_id vira NULL na exclusão).
     await this.audit.record(AuthEventType.ACCOUNT_DELETED, user.id, meta);
     await this.prisma.user.delete({ where: { id: user.id } });
   }

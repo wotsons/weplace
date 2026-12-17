@@ -6,7 +6,6 @@ import type { Env } from '../config/env';
 
 export const FETCH = Symbol('FETCH');
 
-// Parâmetros mínimos recomendados pela OWASP para argon2id (19 MiB, 2 iterações).
 const ARGON2_OPTIONS = {
   type: argon2.argon2id,
   memoryCost: 19_456,
@@ -28,21 +27,12 @@ export class PasswordService {
     return argon2.hash(password, ARGON2_OPTIONS);
   }
 
-  /**
-   * Sem usuário (hash nulo), verifica contra um hash fictício para que
-   * "conta inexistente" e "senha errada" levem o mesmo tempo.
-   */
   async verify(hash: string | null, password: string): Promise<boolean> {
     const target = hash ?? (await this.getDummyHash());
     const matches = await argon2.verify(target, password).catch(() => false);
     return hash !== null && matches;
   }
 
-  /**
-   * Consulta o Have I Been Pwned por k-anonymity: só os 5 primeiros caracteres
-   * do SHA-1 saem do servidor; a senha nunca é enviada.
-   * Falha aberta: se o serviço estiver fora, o cadastro não é bloqueado.
-   */
   async isBreached(password: string): Promise<boolean> {
     if (!this.env.PASSWORD_BREACH_CHECK) return false;
 

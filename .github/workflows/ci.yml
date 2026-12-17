@@ -32,6 +32,5 @@ jobs:
       - name: Lint, typecheck, testes unitários e build
         run: pnpm turbo run lint typecheck test build
 
-      # Testcontainers sobe um PostgreSQL + PostGIS real no Docker do runner.
       - name: Testes e2e
         run: pnpm turbo run test:e2e

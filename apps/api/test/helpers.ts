@@ -7,7 +7,6 @@ import { FETCH } from '../src/auth/password.service';
 import type { Mailer, MailMessage } from '../src/mail/mailer';
 import { MAILER } from '../src/mail/mailer';
 
-/** Caixa de entrada em memória: os testes leem os códigos enviados por e-mail. */
 export class InMemoryMailer implements Mailer {
   readonly sent: MailMessage[] = [];
 

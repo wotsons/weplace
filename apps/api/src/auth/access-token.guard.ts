@@ -18,7 +18,6 @@ declare module 'fastify' {
   }
 }
 
-/** Exige `Authorization: Bearer <access token>` válido. */
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
   constructor(private readonly tokens: TokenService) {}

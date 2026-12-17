@@ -27,7 +27,6 @@ import { AuthService, CODE_SENT_MESSAGE } from './auth.service';
 
 export const REFRESH_COOKIE = 'wp_rt';
 
-// Na web o refresh vem só no cookie, e o navegador manda a requisição sem corpo.
 const optionalRefreshBody = refreshSchema.optional();
 
 @ApiTags('auth')
@@ -138,10 +137,6 @@ export class AuthController {
     await this.auth.resetPassword(body, meta);
   }
 
-  /**
-   * Web: o refresh token vai só em cookie httpOnly (JavaScript não lê), restrito a /auth.
-   * Mobile: vai no corpo, e o app guarda no armazenamento seguro do aparelho.
-   */
   private deliver(tokens: AuthTokens, meta: RequestMeta, reply: FastifyReply): AuthTokens {
     if (!meta.isWebClient) return tokens;
 

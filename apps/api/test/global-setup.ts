@@ -11,10 +11,8 @@ declare module 'vitest' {
   }
 }
 
-/** Sobe o banco, aplica as migrações reais e gera chaves descartáveis para a suíte. */
 export async function setup(project: TestProject): Promise<void> {
   container = await new PostgreSqlContainer('postgis/postgis:17-3.5').start();
-  // No WSL, "localhost" pode resolver para IPv6 e falhar; força IPv4.
   const databaseUrl = container.getConnectionUri().replace('@localhost:', '@127.0.0.1:');
 
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
@@ -36,7 +34,6 @@ export async function setup(project: TestProject): Promise<void> {
     PASSWORD_BREACH_CHECK: 'false',
     COOKIE_SECURE: 'false',
     LOGIN_MAX_FAILURES: '3',
-    // Alto o bastante para a suíte; o teste de limite usa o próprio valor.
     AUTH_RATE_LIMIT_PER_MINUTE: '1000',
   });
 }

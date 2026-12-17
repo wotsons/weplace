@@ -7,10 +7,9 @@ let app: NestFastifyApplication;
 let mailer: InMemoryMailer;
 let token: string;
 
-// Pontos reais em São Paulo para validar a busca por raio.
 const PAULISTA = { latitude: -23.5614, longitude: -46.6559 };
-const USP = { latitude: -23.5587, longitude: -46.7319 }; // ~7,7 km da Paulista
-const CAMPINAS = { latitude: -22.9056, longitude: -47.0608 }; // ~85 km
+const USP = { latitude: -23.5587, longitude: -46.7319 };
+const CAMPINAS = { latitude: -22.9056, longitude: -47.0608 };
 
 function listing(title: string, point: { latitude: number; longitude: number }, priceCents: number) {
   return {
@@ -28,7 +27,6 @@ function listing(title: string, point: { latitude: number; longitude: number }, 
 beforeAll(async () => {
   ({ app, mailer } = await createTestApp());
 
-  // Fluxo completo do critério de pronto: cadastro, confirmação e login.
   const email = uniqueEmail('anunciante');
   await app.inject({ method: 'POST', url: '/auth/register', payload: { name: 'Carla', email, password: STRONG_PASSWORD } });
   await app.inject({

@@ -22,7 +22,6 @@ export class ListingsController {
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(createListingSchema)) body: CreateListingInput,
   ) {
-    // O dono vem do token, nunca do corpo da requisição.
     return this.listings.create(user.id, body);
   }
 

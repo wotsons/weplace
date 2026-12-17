@@ -27,7 +27,6 @@ import { PasswordService } from './password.service';
 import { TokenService } from './token.service';
 import { VerificationCodeService } from './verification-code.service';
 
-// Mensagens genéricas de propósito: não revelam se a conta existe.
 const INVALID_CREDENTIALS = 'E-mail ou senha incorretos';
 const INVALID_CODE = 'Código inválido ou expirado';
 const INVALID_SESSION = 'Sessão inválida';
@@ -47,13 +46,7 @@ export class AuthService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  /**
-   * Responde igual para e-mail novo e já cadastrado (evita enumeração de contas).
-   * A conta nasce sem e-mail confirmado; a sessão só abre em `verifyEmail`.
-   */
   async register(input: RegisterInput, meta: RequestMeta): Promise<void> {
-    // O trabalho caro (consulta ao HIBP e argon2) roda em todos os caminhos, antes de
-    // saber se a conta existe: senão o tempo de resposta denunciaria quem tem cadastro.
     await this.assertPasswordNotBreached(input.password);
     const passwordHash = await this.passwords.hash(input.password);
 
@@ -64,9 +57,6 @@ export class AuthService {
     }
 
     if (existing) {
-      // Conta ainda não confirmada: o cadastro mais recente define a senha pendente.
-      // Como a confirmação exige código + senha, um cadastro feito por terceiros
-      // com o e-mail de outra pessoa nunca vira uma conta acessível a eles.
       await this.prisma.user.update({
         where: { id: existing.id },
         data: { name: input.name, passwordHash },
@@ -105,12 +95,8 @@ export class AuthService {
   async login(input: LoginInput, meta: RequestMeta): Promise<AuthTokens> {
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
 
-    // Sempre roda o argon2, com ou sem usuário: o tempo de resposta não denuncia a conta.
     const valid = await this.passwords.verify(user?.passwordHash ?? null, input.password);
 
-    // Conta bloqueada responde igual a senha errada (um 429 só para contas reais
-    // revelaria quem tem cadastro). A falha não é registrada, para o bloqueio não se
-    // prolongar sozinho; redefinir a senha libera na hora.
     if (user && (await this.isLocked(user.id))) {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
@@ -120,7 +106,6 @@ export class AuthService {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
 
-    // Só chega aqui quem sabe a senha, então informar isso não vaza a existência da conta.
     if (!user.emailVerifiedAt) {
       throw new ForbiddenException({ message: 'Confirme seu e-mail para entrar', code: 'EMAIL_NOT_VERIFIED' });
     }
@@ -129,10 +114,6 @@ export class AuthService {
     return this.startSession(user.id, meta);
   }
 
-  /**
-   * Rotação de refresh token com detecção de reuso: um token já trocado que
-   * volte a aparecer indica vazamento, e a família inteira é revogada.
-   */
   async refresh(rawToken: string | undefined, meta: RequestMeta): Promise<AuthTokens> {
     if (!rawToken) throw new UnauthorizedException(INVALID_SESSION);
 
@@ -159,7 +140,6 @@ export class AuthService {
             userAgent: meta.userAgent,
           },
         });
-        // Condicional: em duas trocas simultâneas do mesmo token, só uma vence.
         const rotated = await tx.refreshToken.updateMany({
           where: { id: current.id, revokedAt: null, replacedById: null },
           data: { revokedAt: new Date(), replacedById: created.id },
@@ -176,7 +156,6 @@ export class AuthService {
     return this.buildTokens(current.userId, next.token, next.expiresAt);
   }
 
-  /** Encerra a sessão (família) do refresh token apresentado. */
   async logout(rawToken: string | undefined, meta: RequestMeta): Promise<void> {
     if (!rawToken) return;
     const token = await this.prisma.refreshToken.findUnique({
@@ -217,7 +196,6 @@ export class AuthService {
   }
 
   async resetPassword(input: ResetPasswordInput, meta: RequestMeta): Promise<void> {
-    // Antes de gastar o código: com senha vazada, a pessoa tenta outra com o mesmo código.
     await this.assertPasswordNotBreached(input.newPassword);
 
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
@@ -230,7 +208,6 @@ export class AuthService {
       where: { id: user.id },
       data: { passwordHash: await this.passwords.hash(input.newPassword) },
     });
-    // Senha trocada: qualquer sessão aberta (inclusive a de um invasor) cai.
     await this.revokeAllSessions(user.id);
     await this.audit.record(AuthEventType.PASSWORD_RESET, user.id, meta);
   }
@@ -279,10 +256,6 @@ export class AuthService {
     });
   }
 
-  /**
-   * Bloqueio temporário após N falhas desde o último login bem-sucedido ou
-   * redefinição de senha (quem prova ser o dono do e-mail sai do bloqueio na hora).
-   */
   private async isLocked(userId: string): Promise<boolean> {
     const windowStart = new Date(Date.now() - this.env.LOGIN_LOCK_MINUTES * 60_000);
     const lastSuccess = await this.prisma.authEvent.findFirst({

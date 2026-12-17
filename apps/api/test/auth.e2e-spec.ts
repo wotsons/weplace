@@ -19,7 +19,6 @@ function post(url: string, payload?: object, headers: Record<string, string> = {
   return app.inject({ method: 'POST', url, payload, headers });
 }
 
-/** Cadastra e confirma o e-mail; devolve a sessão aberta. */
 async function signUp(email = uniqueEmail()): Promise<{ email: string; tokens: AuthTokens }> {
   await post('/auth/register', { name: 'Ana Teste', email, password: STRONG_PASSWORD });
   const res = await post('/auth/email/verify', {
@@ -40,7 +39,6 @@ describe('cadastro e confirmação de e-mail', () => {
     expect(novo.statusCode).toBe(202);
     expect(repetido.statusCode).toBe(202);
     expect(repetido.json()).toEqual(novo.json());
-    // O dono do e-mail é avisado, e a senha original continua valendo.
     expect(mailer.sent.at(-1)).toMatchObject({ to: email, subject: expect.stringMatching(/Tentativa de cadastro/) });
     expect((await post('/auth/login', { email, password: STRONG_PASSWORD })).statusCode).toBe(200);
   });
@@ -56,7 +54,6 @@ describe('cadastro e confirmação de e-mail', () => {
   it('exige a senha junto com o código (evita tomada de conta antes do cadastro)', async () => {
     const email = uniqueEmail();
     await post('/auth/register', { name: 'Atacante', email, password: 'senha-do-atacante-123' });
-    // A vítima se cadastra depois e redefine a senha pendente.
     await post('/auth/register', { name: 'Vítima', email, password: STRONG_PASSWORD });
     const code = mailer.lastCodeFor(email);
 
@@ -75,9 +72,8 @@ describe('cadastro e confirmação de e-mail', () => {
     await post('/auth/register', { name: 'Eva', email, password: STRONG_PASSWORD });
     for (let i = 0; i < 5; i++) {
       const res = await post('/auth/email/resend', { email });
-      expect(res.statusCode).toBe(202); // resposta igual, com ou sem envio
+      expect(res.statusCode).toBe(202);
     }
-    // 1 do cadastro + 2 reenvios: o teto padrão é 3 por hora.
     expect(mailer.sent.filter((m) => m.to === email)).toHaveLength(3);
   });
 
@@ -114,10 +110,8 @@ describe('login e sessão', () => {
       await post('/auth/login', { email: ghost, password: 'senha-errada-mas-longa' });
     }
 
-    // Nem a senha certa entra durante o bloqueio...
     const locked = await post('/auth/login', { email, password: STRONG_PASSWORD });
     const missing = await post('/auth/login', { email: ghost, password: STRONG_PASSWORD });
-    // ...e a resposta é idêntica à de uma conta que não existe.
     expect(locked.statusCode).toBe(401);
     expect(locked.json()).toEqual(missing.json());
 
@@ -156,7 +150,6 @@ describe('refresh token', () => {
     const first = await post('/auth/refresh', { refreshToken: tokens.refreshToken });
     const rotated = first.json<AuthTokens>().refreshToken;
 
-    // O token antigo reaparece (vazou): revoga tudo.
     const reuse = await post('/auth/refresh', { refreshToken: tokens.refreshToken });
     expect(reuse.statusCode).toBe(401);
 
@@ -177,7 +170,6 @@ describe('refresh token', () => {
     const cookie = login.cookies.find((c) => c.name === 'wp_rt');
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/auth' });
 
-    // Como o navegador faz: só o cookie, sem corpo nem content-type.
     const refresh = await app.inject({
       method: 'POST',
       url: '/auth/refresh',

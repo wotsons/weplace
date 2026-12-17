@@ -6,13 +6,6 @@ import { VerificationPurpose } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { hmacSha256, safeEqual } from './crypto.util';
 
-/**
- * Códigos de 6 dígitos para confirmação de e-mail e redefinição de senha.
- * - Guardados como HMAC (com segredo do servidor), nunca em texto.
- * - Emitir um novo código invalida os anteriores da mesma finalidade.
- * - Uso único, com expiração e limite de tentativas contado no banco
- *   (vale também para requisições concorrentes).
- */
 @Injectable()
 export class VerificationCodeService {
   constructor(
@@ -20,7 +13,6 @@ export class VerificationCodeService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  /** Devolve `null` quando a conta atingiu o teto de códigos (o chamador não envia e-mail). */
   async issue(userId: string, purpose: VerificationPurpose): Promise<string | null> {
     const now = new Date();
     const [lastHour, lastDay] = await Promise.all([
@@ -58,7 +50,6 @@ export class VerificationCodeService {
     });
     if (!record) return false;
 
-    // Conta a tentativa antes de comparar; o filtro garante o teto mesmo sob concorrência.
     const attempt = await this.prisma.verificationCode.updateMany({
       where: { id: record.id, consumedAt: null, attempts: { lt: this.env.CODE_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },

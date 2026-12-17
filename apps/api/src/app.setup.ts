@@ -6,14 +6,12 @@ import { Logger } from 'nestjs-pino';
 import { ENV } from './config/config.module';
 import type { Env } from './config/env';
 
-/** Configuração comum à aplicação real e aos testes e2e. */
 export async function configureApp(app: NestFastifyApplication): Promise<void> {
   const env = app.get<Env>(ENV);
 
   app.useLogger(app.get(Logger));
   await app.register(cookie);
   await app.register(helmet, {
-    // A página do Swagger usa scripts inline.
     contentSecurityPolicy: env.NODE_ENV === 'production' ? undefined : false,
   });
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true });
