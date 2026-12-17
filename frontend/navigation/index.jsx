@@ -1,10 +1,10 @@
 import React from 'react';
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import Icon from 'react-native-vector-icons/Ionicons';
+import Icon from '@expo/vector-icons/Ionicons';
 
-import Home from "../pages/Home";
-import NewAdScreen from "../pages/NewAdScreen";
-import AccountManager from "../pages/AccountManager";
+import Home from "../screens/Home";
+import NewAdScreen from "../screens/NewAdScreen";
+import AccountManager from "../screens/AccountManager";
 
 
 

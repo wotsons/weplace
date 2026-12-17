@@ -4,13 +4,20 @@ import { Picker } from '@react-native-picker/picker';
 
 import { useUserContext } from "@/context/UserContext";
 
-import { TextInputMask } from 'react-native-masked-text';
 import LoadingScreen from "@/components/LoadingScreen";
 import Header from "@/components/Header";
 
 import * as ImagePicker from 'expo-image-picker';
 import { uploadImage } from '@/services/storage/storageService';
 import { createPlace } from '@/services/api/placesService';
+
+// Máscara de moeda: "123456" -> "R$ 1.234,56"
+const formatBRL = (text) => {
+  const digits = text.replace(/\D/g, '');
+  if (!digits) return '';
+  const [int, dec] = (parseInt(digits, 10) / 100).toFixed(2).split('.');
+  return `R$ ${int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${dec}`;
+};
 
 const NewAdScreen = () => {
   const { user, userData, loading } = useUserContext();
@@ -194,17 +201,10 @@ const NewAdScreen = () => {
         />
 
         <Text style={styles.label}>Valor</Text>
-        <TextInputMask
-          type={'money'}
-          options={{
-            precision: 2,
-            separator: ',',
-            delimiter: '.',
-            unit: 'R$ ',
-            suffixUnit: ''
-          }}
+        <TextInput
+          keyboardType="numeric"
           value={value}
-          onChangeText={text => setValue(text)}
+          onChangeText={text => setValue(formatBRL(text))}
           placeholder="Ex: R$ 405,23 "
           style={styles.input}
         />
