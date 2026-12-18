@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { ListingSearch } from '@/lib/search';
+import type { ListingSearch } from '@weplace/shared';
 
 export function SearchForm({ initial }: { initial: ListingSearch }) {
   const router = useRouter();

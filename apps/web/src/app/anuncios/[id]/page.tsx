@@ -1,9 +1,8 @@
-import type { Listing } from '@weplace/shared';
+import { formatDate, formatPrice, type Listing } from '@weplace/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { api, ApiError } from '@/lib/api';
-import { formatDate, formatPrice } from '@/lib/format';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

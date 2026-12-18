@@ -25,19 +25,18 @@ export function readSearch(params: SearchParams): ListingSearch {
 }
 
 export function toListingsQuery(search: ListingSearch, page = 1): string {
-  const query = new URLSearchParams({ page: String(page) });
-  if (search.city.length >= 2) query.set('city', search.city);
+  const query: [string, string][] = [['page', String(page)]];
+  if (search.city.length >= 2) query.push(['city', search.city]);
 
   const maxPriceCents = reaisToCents(search.maxPrice);
-  if (maxPriceCents) query.set('maxPriceCents', String(maxPriceCents));
+  if (maxPriceCents) query.push(['maxPriceCents', String(maxPriceCents)]);
 
   const lat = Number(search.lat);
   const lng = Number(search.lng);
   if (search.lat && search.lng && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-    query.set('lat', String(lat));
-    query.set('lng', String(lng));
+    query.push(['lat', String(lat)], ['lng', String(lng)]);
     const radius = Number(search.radiusKm);
-    if (radius > 0 && radius <= 50) query.set('radiusKm', String(radius));
+    if (radius > 0 && radius <= 50) query.push(['radiusKm', String(radius)]);
   }
-  return query.toString();
+  return query.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
 }

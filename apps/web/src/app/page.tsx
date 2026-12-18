@@ -1,9 +1,8 @@
-import type { Listing, Paginated } from '@weplace/shared';
+import { readSearch, toListingsQuery, type Listing, type Paginated, type SearchParams } from '@weplace/shared';
 import Link from 'next/link';
 import { ListingCard } from '@/components/listing-card';
 import { SearchForm } from '@/components/search-form';
 import { api } from '@/lib/api';
-import { readSearch, toListingsQuery, type SearchParams } from '@/lib/search';
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;

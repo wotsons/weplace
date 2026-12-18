@@ -1,6 +1,5 @@
-import type { Listing } from '@weplace/shared';
+import { formatDate, formatPrice, type Listing } from '@weplace/shared';
 import Link from 'next/link';
-import { formatDate, formatPrice } from '@/lib/format';
 
 export function ListingCard({ listing }: { listing: Listing }) {
   return (
