@@ -1,29 +1,32 @@
 {
   "expo": {
-    "name": "weplace",
+    "name": "WePlace",
     "slug": "weplace",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
-    "userInterfaceStyle": "automatic",
+    "scheme": "weplace",
+    "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "app.weplace.mobile"
     },
     "android": {
+      "package": "app.weplace.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       }
     },
-    "web": {
-      "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
-    },
     "plugins": [
       "expo-router",
-      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O WePlace usa sua localização para mostrar vagas perto de você e preencher o endereço do anúncio."
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -31,12 +34,7 @@
           "backgroundColor": "#ffffff",
           "imageWidth": 200
         }
-      ],
-      "expo-status-bar",
-      "expo-web-browser"
-    ],
-    "experiments": {
-      "typedRoutes": true
-    }
+      ]
+    ]
   }
 }
