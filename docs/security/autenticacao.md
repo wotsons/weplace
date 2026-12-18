@@ -31,7 +31,7 @@ reuso de um refresh já trocado ──► família inteira revogada + evento de 
 | Rotação | Cada uso gera um novo token; troca condicional evita corrida entre dois refresh simultâneos | `rotaciona a cada uso` |
 | Detecção de reuso | Token já trocado que reaparece revoga a família e registra `REFRESH_REUSE_DETECTED` | `detecta reuso` |
 | Web | Refresh só em cookie `httpOnly`, `Secure`, `SameSite=Strict`, `Path=/auth`; nunca no corpo | `cookie httpOnly` |
-| Mobile | Refresh no corpo, guardado no armazenamento seguro do aparelho (expo-secure-store) | Fase 1 |
+| Mobile | Refresh no corpo, guardado no armazenamento seguro do aparelho (expo-secure-store); uma renovação por vez; só 400/401/403 apagam o token | `createRefresher` (Jest) |
 | Logout | Revoga a família; `logout-all` revoga todas | `logout encerra a sessão` |
 
 ## Códigos de verificação

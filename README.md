@@ -10,12 +10,13 @@ Começou como TCC (a versão original, com Express, MySQL e Firebase, está na t
 
 | Pronto | Em seguida |
 |---|---|
-| Monorepo com pnpm e Turborepo | **Fase 1:** app Expo na API nova, busca de perfis na web, endereço → coordenadas |
+| Monorepo com pnpm e Turborepo | **Fase 1:** busca de perfis nos apps, endereço → coordenadas |
 | API NestJS + Fastify com PostgreSQL/PostGIS | **Fase 2:** confiança (verificação de identidade e de anúncio, denúncias) |
 | Autenticação própria completa | **Fase 3:** grupos e "Modo Casa" (combinados, contas e tarefas da casa) |
 | Anúncios com busca por raio, edição e remoção pelo dono | |
 | Perfis de quem procura colega, com hábitos de convivência | |
 | Web em Next.js com busca e anúncios renderizados no servidor | |
+| App Expo na API nova, sem Firebase, com sessão no armazenamento seguro | |
 | Testes e2e com Postgres real e CI | |
 
 ## Destaques técnicos
@@ -34,7 +35,9 @@ Começou como TCC (a versão original, com Express, MySQL e Firebase, está na t
 
 **Web renderizada no servidor**: a busca e a página de cada anúncio chegam prontas no HTML, com título e descrição para buscadores e para compartilhamento. No navegador, o access token fica só em memória e a sessão é renovada pelo cookie httpOnly.
 
-**Validação compartilhada**: os esquemas zod de `packages/shared` validam a API e vão validar os formulários dos apps, com uma regra só.
+**App mobile sem Firebase**: o refresh token fica no armazenamento seguro do aparelho (Keychain/Keystore) e só uma renovação acontece por vez, para que duas telas pedindo sessão não disparem a detecção de reuso. Falha de rede ou limite de requisições não desloga; só um token recusado pela API apaga a sessão.
+
+**Validação compartilhada**: os esquemas zod e a formatação de `packages/shared` são usados pela API, pela web e pelo app, com uma regra só.
 
 ## Stack
 
@@ -44,8 +47,8 @@ Começou como TCC (a versão original, com Express, MySQL e Firebase, está na t
 | Banco | PostgreSQL 17 + PostGIS 3.5 |
 | Web (`apps/web`) | Next.js 16 (App Router, renderização no servidor), React 19, Tailwind CSS 4 |
 | Contratos (`packages/shared`) | Esquemas zod e tipos usados pela API e pelos apps |
-| Testes | Vitest, Testcontainers (Postgres real em contêiner) |
-| Mobile (`apps/mobile`) | Expo SDK 58, React Native 0.88. Ainda é o app da v1; migra para a API nova na Fase 1 |
+| Testes | Vitest, Jest (mobile), Testcontainers (Postgres real em contêiner) |
+| Mobile (`apps/mobile`) | Expo SDK 58, React Native 0.88, Expo Router, expo-secure-store, expo-location |
 | Infra | Docker Compose, GitHub Actions, Turborepo |
 
 As decisões de arquitetura estão registradas em [docs/adr](docs/adr).
@@ -83,6 +86,15 @@ pnpm dev
 O `pnpm dev` sobe a API em `http://localhost:3000` (documentação interativa em `/docs`) e a web em `http://localhost:3001`. Em desenvolvimento, os e-mails (com os códigos de confirmação) aparecem no log da API.
 
 > No WSL, use `127.0.0.1` no lugar de `localhost` na `DATABASE_URL`.
+
+O app mobile roda à parte, com a API já no ar:
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env
+pnpm --filter @weplace/mobile start
+```
+
+No emulador Android, aponte `EXPO_PUBLIC_API_URL` para `http://10.0.2.2:3000`; em celular físico, para o IP da sua máquina na rede local.
 
 ### Testes
 
@@ -139,7 +151,7 @@ Os testes e2e sobem um PostgreSQL + PostGIS descartável no Docker, aplicam as m
 │   │   │   └── config/      # variáveis de ambiente validadas com zod
 │   │   └── test/            # testes e2e (Testcontainers)
 │   ├── web/                 # Next.js
-│   └── mobile/              # app Expo (v1, migra na Fase 1)
+│   └── mobile/              # app Expo (Expo Router)
 ├── packages/
 │   └── shared/              # esquemas zod e tipos compartilhados
 ├── docs/

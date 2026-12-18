@@ -15,10 +15,10 @@ Um monorepo com **pnpm workspaces** e **Turborepo**:
 - `packages/shared` com os esquemas zod e os tipos dos contratos da API.
 - Turborepo orquestra `build`, `lint`, `typecheck` e testes respeitando a ordem de dependência, com cache.
 
-O app mobile fica fora do workspace pnpm até a Fase 1, porque o Metro (bundler do React Native) exige configuração específica para o layout de `node_modules` do pnpm. Ele continua com npm até lá.
+O app mobile ficou fora do workspace pnpm até a Fase 1, porque o Metro (bundler do React Native) pedia configuração específica para o layout de `node_modules` do pnpm. Na Fase 1 ele entrou no workspace: o Expo SDK 58 detecta o monorepo e resolve os pacotes isolados do pnpm sem `metro.config.js` próprio.
 
 ## Consequências
 
 - Mudar um contrato quebra a compilação de quem o consome, em vez de quebrar em produção.
 - Um só PR muda API e app juntos.
-- Custo: a CI precisa instalar o workspace inteiro, e o Metro vai pedir configuração na Fase 1.
+- Custo: a CI precisa instalar o workspace inteiro.
