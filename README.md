@@ -6,14 +6,16 @@ Plataforma para **encontrar com quem dividir moradia**: pessoas que procuram col
 
 Começou como TCC (a versão original, com Express, MySQL e Firebase, está na tag [`v1.0.0`](https://github.com/wotsons/weplace/releases/tag/v1.0.0)). Agora está sendo reconstruída como produto, em fases.
 
-## Status: Fase 0 (fundação)
+## Status: Fase 1 (MVP) em andamento
 
 | Pronto | Em seguida |
 |---|---|
-| Monorepo com pnpm e Turborepo | **Fase 1:** app Expo na API nova e web em Next.js (SSR para os anúncios) |
+| Monorepo com pnpm e Turborepo | **Fase 1:** app Expo na API nova, busca de perfis na web, endereço → coordenadas |
 | API NestJS + Fastify com PostgreSQL/PostGIS | **Fase 2:** confiança (verificação de identidade e de anúncio, denúncias) |
 | Autenticação própria completa | **Fase 3:** grupos e "Modo Casa" (combinados, contas e tarefas da casa) |
-| Anúncios com busca por raio (geográfica) | |
+| Anúncios com busca por raio, edição e remoção pelo dono | |
+| Perfis de quem procura colega, com hábitos de convivência | |
+| Web em Next.js com busca e anúncios renderizados no servidor | |
 | Testes e2e com Postgres real e CI | |
 
 ## Destaques técnicos
@@ -30,6 +32,8 @@ Começou como TCC (a versão original, com Express, MySQL e Firebase, está na t
 
 **Busca geográfica com PostGIS**: coluna `geography(Point)` com índice GiST, raio com `ST_DWithin` e ordenação por distância real.
 
+**Web renderizada no servidor**: a busca e a página de cada anúncio chegam prontas no HTML, com título e descrição para buscadores e para compartilhamento. No navegador, o access token fica só em memória e a sessão é renovada pelo cookie httpOnly.
+
 **Validação compartilhada**: os esquemas zod de `packages/shared` validam a API e vão validar os formulários dos apps, com uma regra só.
 
 ## Stack
@@ -38,6 +42,7 @@ Começou como TCC (a versão original, com Express, MySQL e Firebase, está na t
 |---|---|
 | API (`apps/api`) | NestJS 12 + Fastify, TypeScript, Prisma 7 (driver `pg`), zod, jose, argon2, pino |
 | Banco | PostgreSQL 17 + PostGIS 3.5 |
+| Web (`apps/web`) | Next.js 16 (App Router, renderização no servidor), React 19, Tailwind CSS 4 |
 | Contratos (`packages/shared`) | Esquemas zod e tipos usados pela API e pelos apps |
 | Testes | Vitest, Testcontainers (Postgres real em contêiner) |
 | Mobile (`apps/mobile`) | Expo SDK 58, React Native 0.88. Ainda é o app da v1; migra para a API nova na Fase 1 |
@@ -75,7 +80,7 @@ pnpm --filter @weplace/api db:deploy
 pnpm dev
 ```
 
-A API sobe em `http://localhost:3000` e a documentação interativa (Swagger) em `http://localhost:3000/docs`. Em desenvolvimento, os e-mails (com os códigos de confirmação) aparecem no log da API.
+O `pnpm dev` sobe a API em `http://localhost:3000` (documentação interativa em `/docs`) e a web em `http://localhost:3001`. Em desenvolvimento, os e-mails (com os códigos de confirmação) aparecem no log da API.
 
 > No WSL, use `127.0.0.1` no lugar de `localhost` na `DATABASE_URL`.
 
@@ -133,6 +138,7 @@ Os testes e2e sobem um PostgreSQL + PostGIS descartável no Docker, aplicam as m
 │   │   │   ├── users/       # /me
 │   │   │   └── config/      # variáveis de ambiente validadas com zod
 │   │   └── test/            # testes e2e (Testcontainers)
+│   ├── web/                 # Next.js
 │   └── mobile/              # app Expo (v1, migra na Fase 1)
 ├── packages/
 │   └── shared/              # esquemas zod e tipos compartilhados
