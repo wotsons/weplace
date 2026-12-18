@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { AuthTokens, Listing, Paginated } from '@weplace/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestApp, InMemoryMailer, STRONG_PASSWORD, uniqueEmail } from './helpers';
+import { createTestApp, InMemoryMailer, signUpAndLogin, STRONG_PASSWORD, uniqueEmail } from './helpers';
 
 let app: NestFastifyApplication;
 let mailer: InMemoryMailer;
@@ -109,4 +109,65 @@ describe('anúncios de vagas', () => {
     const missing = await app.inject({ method: 'GET', url: '/listings/00000000-0000-4000-8000-000000000000' });
     expect(missing.statusCode).toBe(404);
   });
+
+  it('só o dono edita e remove o anúncio', async () => {
+    const created = (await create(listing('Vaga editável', PAULISTA, 100_000))).json<Listing>();
+    const other = await signUpAndLogin(app, mailer, 'Outra Pessoa');
+
+    const byOther = await app.inject({
+      method: 'PATCH',
+      url: `/listings/${created.id}`,
+      headers: { authorization: `Bearer ${other.token}` },
+      payload: { priceCents: 1 },
+    });
+    expect(byOther.statusCode).toBe(403);
+
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: `/listings/${created.id}`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { priceCents: 95_000, availableFrom: '2027-03-01', ...USP },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json<Listing>()).toMatchObject({
+      title: 'Vaga editável',
+      priceCents: 95_000,
+      availableFrom: '2027-03-01',
+    });
+    expect(updated.json<Listing>().latitude).toBeCloseTo(USP.latitude, 4);
+
+    const deleteByOther = await app.inject({
+      method: 'DELETE',
+      url: `/listings/${created.id}`,
+      headers: { authorization: `Bearer ${other.token}` },
+    });
+    expect(deleteByOther.statusCode).toBe(403);
+
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: `/listings/${created.id}`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(deleted.statusCode).toBe(204);
+    expect((await app.inject({ method: 'GET', url: `/listings/${created.id}` })).statusCode).toBe(404);
+  });
+
+  it('recusa edição vazia ou com coordenada pela metade', async () => {
+    const created = (await create(listing('Vaga validada', PAULISTA, 100_000))).json<Listing>();
+    const patch = (payload: object) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/listings/${created.id}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload,
+      });
+    expect((await patch({})).statusCode).toBe(400);
+    expect((await patch({ latitude: -23.5 })).statusCode).toBe(400);
+  });
+
+  it('devolve a data de disponibilidade exatamente como foi enviada', async () => {
+    const res = await create({ ...listing('Vaga com data', PAULISTA, 100_000), availableFrom: '2027-01-01' });
+    expect(res.json<Listing>().availableFrom).toBe('2027-01-01');
+  });
 });
+

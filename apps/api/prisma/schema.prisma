@@ -1,7 +1,7 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
   importFileExtension = ""
 }
 
@@ -22,6 +22,7 @@ model User {
   verificationCodes VerificationCode[]
   authEvents        AuthEvent[]
   listings          Listing[]
+  profile           RoommateProfile?
 
   @@map("users")
 }
@@ -98,23 +99,63 @@ model AuthEvent {
 }
 
 model Listing {
-  id            String   @id @default(uuid()) @db.Uuid
-  ownerId       String   @map("owner_id") @db.Uuid
+  id            String                                @id @default(uuid()) @db.Uuid
+  ownerId       String                                @map("owner_id") @db.Uuid
   title         String
   description   String?
   address       String
   city          String
-  state         String   @db.Char(2)
-  priceCents    Int      @map("price_cents")
-  availableFrom DateTime @map("available_from") @db.Date
+  state         String                                @db.Char(2)
+  priceCents    Int                                   @map("price_cents")
+  availableFrom DateTime                              @map("available_from") @db.Date
   location      Unsupported("geography(Point, 4326)")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  createdAt     DateTime                              @default(now()) @map("created_at")
+  updatedAt     DateTime                              @updatedAt @map("updated_at")
 
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([city])
   @@index([priceCents])
   @@index([ownerId])
+  @@index([location], map: "listings_location_gist_idx", type: Gist)
   @@map("listings")
+}
+
+enum GuestsFrequency {
+  RARELY
+  SOMETIMES
+  OFTEN
+}
+
+enum Schedule {
+  EARLY
+  FLEXIBLE
+  LATE
+}
+
+model RoommateProfile {
+  userId          String                                 @id @map("user_id") @db.Uuid
+  bio             String?
+  city            String
+  state           String                                 @db.Char(2)
+  budgetMaxCents  Int                                    @map("budget_max_cents")
+  moveInFrom      DateTime                               @map("move_in_from") @db.Date
+  campus          String?
+  location        Unsupported("geography(Point, 4326)")?
+  cleanliness     Int                                    @db.SmallInt
+  noiseTolerance  Int                                    @map("noise_tolerance") @db.SmallInt
+  guestsFrequency GuestsFrequency                        @map("guests_frequency")
+  schedule        Schedule
+  smoker          Boolean
+  hasPets         Boolean                                @map("has_pets")
+  acceptsPets     Boolean                                @map("accepts_pets")
+  active          Boolean                                @default(true)
+  createdAt       DateTime                               @default(now()) @map("created_at")
+  updatedAt       DateTime                               @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([city])
+  @@index([location], map: "roommate_profiles_location_gist_idx", type: Gist)
+  @@map("roommate_profiles")
 }

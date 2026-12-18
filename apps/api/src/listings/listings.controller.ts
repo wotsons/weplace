@@ -1,10 +1,24 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   createListingSchema,
   listListingsQuerySchema,
+  updateListingSchema,
   type CreateListingInput,
   type ListListingsQuery,
+  type UpdateListingInput,
 } from '@weplace/shared';
 import { AccessTokenGuard, CurrentUser, type AuthUser } from '../auth/access-token.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -33,5 +47,24 @@ export class ListingsController {
   @Get(':id')
   findOne(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.listings.findById(id);
+  }
+
+  @Patch(':id')
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth()
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(updateListingSchema)) body: UpdateListingInput,
+  ) {
+    return this.listings.update(id, user.id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth()
+  async remove(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: AuthUser) {
+    await this.listings.remove(id, user.id);
   }
 }

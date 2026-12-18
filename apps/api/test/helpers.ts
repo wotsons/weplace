@@ -53,3 +53,20 @@ export function uniqueEmail(prefix = 'user'): string {
 }
 
 export const STRONG_PASSWORD = 'uma-senha-longa-e-unica-42';
+
+export async function signUpAndLogin(
+  app: NestFastifyApplication,
+  mailer: InMemoryMailer,
+  name = 'Pessoa Teste',
+): Promise<{ email: string; token: string; userId: string }> {
+  const email = uniqueEmail();
+  await app.inject({ method: 'POST', url: '/auth/register', payload: { name, email, password: STRONG_PASSWORD } });
+  const verified = await app.inject({
+    method: 'POST',
+    url: '/auth/email/verify',
+    payload: { email, password: STRONG_PASSWORD, code: mailer.lastCodeFor(email) },
+  });
+  const token = verified.json<{ accessToken: string }>().accessToken;
+  const me = await app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${token}` } });
+  return { email, token, userId: me.json<{ id: string }>().id };
+}

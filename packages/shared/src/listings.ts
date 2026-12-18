@@ -5,8 +5,8 @@ export const BR_STATES = [
   'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
 ] as const;
 
-const latitude = z.number().min(-90).max(90);
-const longitude = z.number().min(-180).max(180);
+export const latitude = z.number().min(-90).max(90);
+export const longitude = z.number().min(-180).max(180);
 
 export const createListingSchema = z.object({
   title: z.string().trim().min(5).max(120),
@@ -20,6 +20,15 @@ export const createListingSchema = z.object({
   longitude,
 });
 export type CreateListingInput = z.infer<typeof createListingSchema>;
+
+export const updateListingSchema = createListingSchema
+  .partial()
+  .refine((v) => (v.latitude === undefined) === (v.longitude === undefined), {
+    message: 'Informe latitude e longitude juntas',
+    path: ['latitude'],
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nada para atualizar' });
+export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 
 export const listListingsQuerySchema = z
   .object({

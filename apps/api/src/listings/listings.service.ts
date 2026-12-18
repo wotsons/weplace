@@ -1,5 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateListingInput, ListListingsQuery, Listing, Paginated } from '@weplace/shared';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  CreateListingInput,
+  ListListingsQuery,
+  Listing,
+  Paginated,
+  UpdateListingInput,
+} from '@weplace/shared';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -11,7 +17,7 @@ interface ListingRow {
   city: string;
   state: string;
   price_cents: number;
-  available_from: Date;
+  available_from: string;
   latitude: number;
   longitude: number;
   owner_id: string;
@@ -22,7 +28,7 @@ interface ListingRow {
 
 const SELECT_LISTING = Prisma.sql`
   SELECT l.id, l.title, l.description, l.address, l.city, l.state, l.price_cents,
-         l.available_from, l.created_at,
+         to_char(l.available_from, 'YYYY-MM-DD') AS available_from, l.created_at,
          ST_Y(l.location::geometry) AS latitude,
          ST_X(l.location::geometry) AS longitude,
          u.id AS owner_id, u.name AS owner_name`;
@@ -54,6 +60,44 @@ export class ListingsService {
     const row = rows[0];
     if (!row) throw new NotFoundException('Anúncio não encontrado');
     return toListing(row);
+  }
+
+  async update(id: string, userId: string, input: UpdateListingInput): Promise<Listing> {
+    await this.assertOwner(id, userId);
+
+    const columns: Record<string, Prisma.Sql | undefined> = {
+      title: input.title === undefined ? undefined : Prisma.sql`${input.title}`,
+      description: input.description === undefined ? undefined : Prisma.sql`${input.description}`,
+      address: input.address === undefined ? undefined : Prisma.sql`${input.address}`,
+      city: input.city === undefined ? undefined : Prisma.sql`${input.city}`,
+      state: input.state === undefined ? undefined : Prisma.sql`${input.state}`,
+      price_cents: input.priceCents === undefined ? undefined : Prisma.sql`${input.priceCents}`,
+      available_from:
+        input.availableFrom === undefined ? undefined : Prisma.sql`${input.availableFrom}::date`,
+      location:
+        input.latitude === undefined || input.longitude === undefined
+          ? undefined
+          : Prisma.sql`ST_SetSRID(ST_MakePoint(${input.longitude}, ${input.latitude}), 4326)::geography`,
+    };
+    const assignments = Object.entries(columns)
+      .filter((entry): entry is [string, Prisma.Sql] => entry[1] !== undefined)
+      .map(([column, value]) => Prisma.sql`${Prisma.raw(column)} = ${value}`);
+
+    await this.prisma.$executeRaw`
+      UPDATE listings SET ${Prisma.join(assignments, ', ')}, updated_at = now()
+      WHERE id = ${id}::uuid`;
+    return this.findById(id);
+  }
+
+  async remove(id: string, userId: string): Promise<void> {
+    await this.assertOwner(id, userId);
+    await this.prisma.listing.delete({ where: { id } });
+  }
+
+  private async assertOwner(id: string, userId: string): Promise<void> {
+    const listing = await this.prisma.listing.findUnique({ where: { id }, select: { ownerId: true } });
+    if (!listing) throw new NotFoundException('Anúncio não encontrado');
+    if (listing.ownerId !== userId) throw new ForbiddenException('Só o dono pode alterar o anúncio');
   }
 
   async list(query: ListListingsQuery): Promise<Paginated<Listing>> {
@@ -102,7 +146,7 @@ function toListing(row: ListingRow): Listing {
     city: row.city,
     state: row.state,
     priceCents: row.price_cents,
-    availableFrom: row.available_from.toISOString().slice(0, 10),
+    availableFrom: row.available_from,
     latitude: row.latitude,
     longitude: row.longitude,
     owner: { id: row.owner_id, name: row.owner_name },
