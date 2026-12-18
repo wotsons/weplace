@@ -10,6 +10,7 @@ import { HealthController } from './health/health.controller';
 import { ListingsModule } from './listings/listings.module';
 import { MailModule } from './mail/mail.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProfilesModule } from './profiles/profiles.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -48,6 +49,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     UsersModule,
     ListingsModule,
+    ProfilesModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -110,6 +110,13 @@ Os testes e2e sobem um PostgreSQL + PostGIS descartável no Docker, aplicam as m
 | POST | `/listings` | Cria um anúncio (logado) |
 | GET | `/listings` | Lista com filtros: `city`, `maxPriceCents`, `lat` + `lng` + `radiusKm`, paginação |
 | GET | `/listings/:id` | Detalhe do anúncio |
+| PATCH | `/listings/:id` | Edita o anúncio (só o dono) |
+| DELETE | `/listings/:id` | Remove o anúncio (só o dono) |
+| PUT | `/me/profile` | Cria ou atualiza o perfil de quem procura colega |
+| GET | `/me/profile` | Lê o próprio perfil |
+| DELETE | `/me/profile` | Remove o próprio perfil |
+| GET | `/profiles` | Busca perfis ativos (logado): `city`, `minBudgetCents`, `lat` + `lng` + `radiusKm` |
+| GET | `/profiles/:userId` | Perfil público, sem e-mail (logado) |
 | GET | `/.well-known/jwks.json` | Chave pública dos access tokens |
 | GET | `/health` | Saúde da API e do banco |
 
